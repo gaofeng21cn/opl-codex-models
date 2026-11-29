@@ -1,116 +1,121 @@
 <p align="center">
-  <img src="./Resources/AppIcon.png" alt="Codex Models 图标" width="128">
+  <img src="./Resources/AppIcon.png" alt="Codex Models" width="128">
 </p>
 
 <h1 align="center">Codex Models</h1>
 
-<p align="center">在 macOS 上查看、同步和维护 Codex 官方模型与自定义模型。</p>
-
-每日发布任务检查主线的交付变化，经 CI 合入版本准备后，使用同一源码 tag 发布
-签名、公证的 macOS 安装包。`product-version.json` 是产品版本来源，Windows 预览
-使用同一产品版本。Homebrew 从已发布安装包生成索引。
+<p align="center">Browse, sync, and manage official and custom Codex models on macOS.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-32CD32?style=flat-square&logo=apache&logoColor=white" alt="Apache License 2.0">
-  <img src="https://img.shields.io/badge/platform-macOS%2014%2B-6C757D?style=flat-square&logo=apple&logoColor=white" alt="macOS 14 或更高版本">
+  <img src="https://img.shields.io/badge/platform-macOS%2014%2B-6C757D?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+">
 </p>
 
-## 安装
+<p align="center">
+  <strong>English</strong> | <a href="./README.zh-CN.md">中文</a>
+</p>
 
-推荐使用 Homebrew：
+## Install
+
+Install with Homebrew (recommended):
 
 ```bash
 brew tap gaofeng21cn/one-person-lab
 brew install --cask opl-codex-models
 ```
 
-也可以从 [Releases](https://github.com/gaofeng21cn/opl-codex-models/releases/latest) 下载 `Codex-Models.dmg`，打开后将应用拖入“应用程序”文件夹。
+Or download `Codex-Models.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-codex-models/releases/latest), open the disk image, and drag the app into `/Applications`.
 
-macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查与签名校验更新（可在菜单栏「CodexModelManager → 检查更新…」或「设置 → 应用更新」中管理）；同时下游 Homebrew Cask（`auto_updates true`）支持随时通过 `brew upgrade --cask opl-codex-models` 手动升级。
+macOS supports dual-track updates: the app includes built-in Sparkle 2 automatic update checks and signature-verified updates (manage via `CodexModelManager → Check for Updates…` in the menu bar or `Settings → App Updates`), while the downstream Homebrew Cask (`auto_updates true`) also supports manual upgrades anytime via `brew upgrade --cask opl-codex-models`.
 
-使用旧名称 `opl-codex-model-manager` 安装的用户，运行 `brew update` 后即可通过新名称升级，Homebrew 会自动迁移安装记录，原有模型和配置继续保留。
+Users who previously installed the old cask name `opl-codex-model-manager` can run `brew update` and upgrade using the new name—Homebrew automatically migrates the installation record while preserving your existing models and settings.
 
-## 首次使用
+## First Run
 
-打开应用，点击“使用推荐设置”即可。应用会自动：
+Open the app and click **Use Recommended Settings**. Codex Models automatically:
 
-- 在本机已发现的 Codex 中自动选择最新版本，包括独立安装和 ChatGPT 附带的版本
-- 创建自定义模型源和合并模型目录
-- 将模型目录写入所选 Codex 用户目录的 `config.toml`（默认 `~/.codex/config.toml`）
-- 安装每 24 小时执行一次、并在 Codex 运行时文件变化时触发的后台同步任务
+- Selects the newest Codex installation detected on your Mac (including standalone installs and ChatGPT desktop bundled builds)
+- Creates the custom model source file and merged model catalog
+- Writes the merged catalog path into `config.toml` inside the selected Codex home directory (default `~/.codex/config.toml`)
+- Installs a background sync task that runs every 24 hours and triggers whenever Codex runtime files change
 
-不需要复制配置文件，也不需要手工填写本机路径。需要沿用现有目录或任务时，可在“设置”中修改所有路径后再应用。
+No manual config copying or path entry is needed. If you want to keep existing directories or launch tasks, adjust all paths in Settings before applying.
 
-## 可以做什么
+## Key Capabilities
 
-- 查看 OpenAI 官方模型、自定义模型和当前合并结果
-- 查看最后同步时间、执行结果、Codex 版本和错误日志
-- 立即同步官方模型目录
-- 从任一现有模型复制能力配置，新增自定义模型
-- 选中自定义模型后点击“删除模型”，或从右键菜单删除，确认后自动同步
-- 在新增界面或模型详情中配置自定义模型的推理档位与默认档位
-- 在应用内修改模型源、合并目录、Codex 运行时和每日任务
-- 为任一模型选择“跟随来源”“显示”或“隐藏”，每日同步会保留本机选择
-- 为官方模型单独设置当前或最大上下文，其他字段继续随官方更新
-- 在“设置 → 实验功能”中开关实验性上下文管理，并查看配置状态与供应商支持条件
+- Inspect OpenAI official models, custom models, and the current merged catalog
+- View last sync timestamp, sync outcome, Codex version, and error logs
+- Sync the official model catalog immediately
+- Create a custom model by copying capability settings from any existing model
+- Delete custom models via **Delete Model** or the context menu (auto-syncs after confirmation)
+- Configure supported reasoning efforts and default reasoning effort for custom models during creation or in model details
+- Change the model source, merged catalog, Codex runtime, and daily sync task directly in-app
+- Set per-model visibility to **Follow Source**, **Show**, or **Hide** (preserved across daily syncs)
+- Override current or maximum context window per official model while all other fields continue tracking official updates
+- Toggle experimental context management in `Settings → Experimental` and inspect configuration status and provider support conditions
 
-新增、删除模型或修改推理配置前，应用会备份自定义模型源；模型目录和 Codex 配置也会在改写前保留备份。
+Before adding, deleting, or editing reasoning settings on custom models, the app backs up the custom model source; the merged catalog and Codex `config.toml` are also backed up before rewriting.
 
-## 配置推理档位
+## Configuring Reasoning Effort
 
-选中自定义模型，在详情中点击“编辑推理档位”，勾选供应商实际支持的档位，并从中选择默认档位，点击“保存并同步”。例如 GLM-5.3-Flash 支持 `low / high / max`，可以保留默认 `high`，按任务需要在 Codex 中切换。
+Select a custom model, click **Edit Reasoning Efforts…** in details, check the efforts supported by your provider, select a default effort, and click **Save & Sync**. For example, `GLM-5.3-Flash` supports `low / high / max` and can keep `high` as the default while letting you switch per task inside Codex.
 
-新增模型时会带入模板的推理配置，也可以单独调整。官方模型的推理能力随 Codex 目录同步，详情中只读展示。这里配置的是模型选项，不会检测或改变供应商实际支持的能力；打开中的 Codex 可能需要重启才能刷新菜单。
+Newly added custom models inherit reasoning settings from the chosen template and can be adjusted before saving. Official models sync reasoning capabilities from the Codex catalog and are shown read-only in details. These settings configure the model options exposed to Codex—they do not probe or alter actual provider capabilities, and an already-open Codex session may need a restart to refresh its model menu.
 
-## 模型上下文从哪里来
+## Context Windows & Overrides
 
-官方模型的上下文窗口来自 Codex 官方目录。应用优先使用所选 Codex 用户目录中的文件凭据在线刷新，这样刚发布、尚未进入 Codex 内置清单的模型也能及时出现；无法刷新时使用内置清单。同步日志中的 `official_source` 记录 `refresh` 或 `bundled`，`official_fallback_reason` 说明降级原因，`codex_home` 标明本次使用的目录，不包含凭据内容。
+Official models get their context windows from the Codex official catalog. The app prefers refreshing online using file-backed credentials in the selected Codex home directory so newly released models appear before reaching Codex's bundled catalog, falling back to the bundled catalog when refresh is unavailable. Sync logs record `official_source` (`refresh` or `bundled`), `official_fallback_reason` when falling back, and `codex_home` for the directory used—never credential contents.
 
-在线目录查询在临时目录中运行，不继承 `model_catalog_json`，避免把自定义模型读回成官方模型；同时移除父进程的 Codex/OpenAI 认证环境变量，防止启动它的 shell 覆盖所选账户。当前支持所选目录的 `auth.json` 文件存储；若其 `config.toml` 使用 `keyring`、`auto` 或 `ephemeral`，会返回 `credential_store_requires_native_access` 并使用内置清单，不读取遗留 `auth.json` 或其他账户。缺少文件凭据、配置不可读、刷新失败分别返回 `file_credentials_unavailable`、`credential_configuration_unavailable`、`refresh_unavailable`。原生凭据仍由 Codex 管理；无需向 Models 再录入密钥。存储模式含义见 [Codex 官方认证说明](https://learn.chatgpt.com/docs/auth#credential-storage)。
+Online catalog lookups run in an isolated temporary directory without inheriting `model_catalog_json` (preventing custom models from feeding back as official models) and strip parent Codex/OpenAI authentication environment variables so the launching shell never overrides the selected account. File-backed `auth.json` storage in the selected home directory is supported; if its `config.toml` uses `keyring`, `auto`, or `ephemeral`, sync logs `credential_store_requires_native_access` and falls back to the bundled catalog without reading legacy `auth.json` or other accounts. Missing file credentials, unreadable config, and refresh failures report `file_credentials_unavailable`, `credential_configuration_unavailable`, and `refresh_unavailable`, respectively. Native credentials remain managed by Codex—do not enter API keys into Codex Models. See [Codex Credential Storage Docs](https://learn.chatgpt.com/docs/auth#credential-storage) for storage mode details.
 
-自定义模型的标准模型列表通常不提供上下文窗口，因此新增时会先复制所选模板的值，再由用户确认。图像输入能力也按模板复制，可以在保存前调整。
+Standard model lists for custom models usually omit context windows, so adding a custom model copies the chosen template's values (along with image input capability) for you to confirm or adjust before saving.
 
-如需试用不同的上下文大小，选中官方模型，在详情中点击“编辑上下文覆盖”。分别勾选要修改的“当前上下文”或“最大上下文”，填写数值后“保存并同步”。例如 384K 填写 `393216`。只修改当前上下文时，最大上下文仍随官方更新；两项都勾选则分别保留本机值。
+To test a different context window on an official model, select it and click **Edit Context Overrides…** in details. Check **Current Context** and/or **Max Context**, enter the token count (for example, `393216` for 384K), and click **Save & Sync**. Overriding only Current Context leaves Max Context tracking official updates; checking both keeps local values for both.
 
-覆盖配置独立保存在本机，应用和每日任务每次都会先读取最新官方目录，再应用指定字段。模型的图像能力、推理档位和其他官方配置继续更新。取消某个勾选即可恢复该字段跟随官方；点击“全部跟随官方”后保存，即可清除该模型的上下文覆盖。详情会标明哪些上下文字段正在使用本机值。
+Overrides are stored separately on disk: every sync reads the latest official catalog first and applies only the specified fields while image input, reasoning efforts, and other official attributes continue updating. Uncheck a field to revert it to official updates, or click **Follow Official for All** and save to clear every context override on that model. Model details indicate which context fields use local overrides.
 
-这里调整的是 Codex 使用的上下文配置，不会增加模型或供应商实际支持的容量。
+Context overrides only adjust the configuration used by Codex; they do not increase the capacity actually supported by a model or provider.
 
-## 工作方式
+## How Sync Works
 
 ```text
-Codex 官方模型 ─┐
-（在线刷新，    │
- 失败回退内置） ├─> 合并模型目录 ─> Codex
-自定义模型源 ───┘        ↑
-                         └─ 每日同步与应用内立即同步
+Codex Official Catalog ─┐
+(online refresh,        │
+ bundled fallback)      ├─> Merged Model Catalog ─> Codex
+Custom Model Source ────┘          ↑
+                                   └─ Daily Sync & In-App Sync Now
 ```
 
-应用内置独立同步组件，不依赖 `jq` 或仓库中的脚本。后台任务和 GUI 使用同一套同步核心，避免出现两套合并规则。
+The app embeds a standalone sync component with no dependency on `jq` or repository scripts. Both the background task and the GUI use the same sync core so merge rules never diverge.
 
-模型详情中的“模型选择器”只覆盖可见性，不会固定或复制官方模型的上下文、图像能力或推理配置。选择“跟随来源”即可取消覆盖。更改后，已打开的 Codex 会话可能需要重新加载配置。
+The **Model Picker** selector in model details overrides visibility only—it never freezes or duplicates an official model's context window, image capability, or reasoning settings. Choose **Follow Source** to remove the override. Already-open Codex sessions may need to reload configuration after changes.
 
-## 实验性上下文管理
+## Experimental Context Management
 
-在“设置 → 实验功能”中打开开关，会更新所选 Codex 用户目录的 `config.toml` 中的 `features.context_management.experimental_mode`，并保留其他设置和注释。更改前会自动备份。
+Turning on the switch in `Settings → Experimental` updates `features.context_management.experimental_mode` in the selected Codex home's `config.toml` while preserving other settings and comments, with an automatic backup before writing.
 
-“已开启”表示配置已写入，不代表当前会话已经启用该功能。按 [Codex 官方说明](https://learn.chatgpt.com/docs/config-file/config-reference)，这项能力目前需要符合条件的 ChatGPT 登录会话；自定义供应商仍可保存实验开关，但应用会明确显示暂未获得官方支持。应用不自动切换供应商，也不修改底层 token 预算参数。
+"Enabled" indicates the setting has been written to `config.toml`, not that the active session has enabled the feature. Per the [Codex Config Reference](https://learn.chatgpt.com/docs/config-file/config-reference), this capability currently requires an eligible ChatGPT login session. Custom providers can still save the experimental toggle, though the app explicitly shows that official support is not yet available. Codex Models never switches providers automatically or modifies underlying token budget parameters.
 
-## 高级配置
+## Windows Edition
 
-应用配置保存在：
+A standalone Python/tkinter implementation is available in [windows/README.md](./windows/README.md), supporting both native Windows Codex and WSL backends. Windows portable preview packages share the [Latest Releases](https://github.com/gaofeng21cn/opl-codex-models/releases/latest) page with macOS releases—choose the asset matching your platform. The Windows edition currently uses manual sync and keeps the protocol bridge disabled by default; see the Windows README for installation and usage details.
+
+<details>
+<summary>Advanced Configuration &amp; Agent CLI (<code>CodexModelSync</code>)</summary>
+
+### Configuration File (`config.json`)
+
+App settings are stored at:
 
 ```text
 ~/Library/Application Support/CodexModelManager/config.json
 ```
 
-普通使用不需要直接编辑这个文件。仓库中的 `Config/config.example.json` 只用于排查问题或自动化部署，其中不含个人路径、令牌或密钥。
+Everyday users do not need to edit this file directly. [Config/config.example.json](./Config/config.example.json) in the repository is provided only for troubleshooting or automated provisioning and contains no personal paths, tokens, or keys.
 
-需要手动同步和后台任务都使用所选 Codex 运行时的内置目录时，在配置中将 `useBundledCatalog` 设为 `true`。同步会直接读取内置目录并合并自定义模型，无需读取账号凭据。省略该字段或设为 `false` 时，仍优先在线刷新。
-
-“设置 → 模型目录 → Codex 用户目录”对应 `codexHomePath`，决定账号来源和 Codex 配置目标；运行时、自定义模型源及合并目录也保存在同一份配置。首次推荐设置读取当时的 `CODEX_HOME`（未设置时用 `~/.codex`）并保存为固定目录，随后 GUI、CLI 和每日任务使用相同目标，不随启动环境改变。旧配置没有该字段时继续使用 `~/.codex`。切换用户目录不会自动搬动已有模型源或合并目录，请在同一页确认这些路径后保存并应用。
-
-`modelOverrides` 按官方模型标识保存字段级覆盖，目前仅支持 `context_window` 和 `max_context_window`，未填写的字段不覆盖。例如只固定当前上下文：
+- **`useBundledCatalog`**: Set to `true` when both manual sync and background tasks should use the selected Codex runtime's bundled catalog directly without reading account credentials. When omitted or `false`, online refresh remains preferred.
+- **`codexHomePath`**: Corresponds to `Settings → Model Catalog → Codex User Directory`, determining the account source and target Codex `config.toml`; runtime, custom model source, and merged catalog paths live in the same config file. First-run recommended setup reads `CODEX_HOME` at setup time (defaulting to `~/.codex` when unset) and pins it so the GUI, CLI, and daily task target the same directory regardless of launch environment. Legacy configs without this field continue using `~/.codex`. Switching `codexHomePath` does not automatically move existing custom source or merged catalog files—verify those paths on the same settings tab before saving and applying.
+- **`modelOverrides`**: Stores field-level overrides keyed by official model slug; currently supports `context_window` and `max_context_window` (omitted fields stay un-overridden). Example pinning only current context:
 
 ```json
 "modelOverrides": {
@@ -118,11 +123,11 @@ Codex 官方模型 ─┐
 }
 ```
 
-自定义模型仍以自定义模型源为准，不受此配置影响。暂未出现在官方目录中的模型标识会保留，待以后出现时应用；同步日志中的 `applied_model_overrides` 记录本次生效的字段和值，`inactive_model_overrides` 记录本次未应用的模型标识。无效数值或合并后当前上下文超过最大上下文时，同步会报错并保留原目录。
+Custom models continue to be governed by the custom model source and are unaffected by `modelOverrides`. Slugs not yet present in the official catalog are preserved and applied when they appear; sync logs record `applied_model_overrides` for applied fields and values, and `inactive_model_overrides` for slugs not matched in that run. Invalid numeric values or a merged `context_window` exceeding `max_context_window` fail sync and preserve the existing catalog.
 
-## Agent 机器入口
+### Agent CLI (`CodexModelSync`)
 
-macOS App 内置的 `Contents/Helpers/CodexModelSync` 同时提供只读 `read` / `list`、`preview add|remove|reasoning` 和自定义源编辑 `add` / `remove` / `reasoning`（`update` 是推理配置编辑的别名）。省略子命令时保留原来的同步行为；所有命令支持 `--config /absolute/config.json`，`--help` 返回选项说明。
+`Contents/Helpers/CodexModelSync` inside the macOS app bundle provides read-only `read` / `list`, dry-run `preview add|remove|reasoning`, and custom source editing via `add` / `remove` / `reasoning` (`update` is an alias for `reasoning`). Omitting a subcommand preserves the legacy sync behavior; all commands support `--config /absolute/config.json`, and `--help` prints option details.
 
 ```bash
 CodexModelSync read --json
@@ -132,20 +137,20 @@ CodexModelSync reasoning --slug vendor-model --efforts low,high,max --default-ef
 CodexModelSync sync --json
 ```
 
-新增模型沿用界面的模板规则：`add --slug <id> --template <existing-id> --name <name> --description <text>`，可指定 `--context-window`、`--image`、`--original-image-detail` 和推理档位。先使用 `preview add` 检查候选，再传入读取结果的 `source_digest` 执行同一操作。
+`add` follows the same template rules as the GUI: `add --slug <id> --template <existing-id> --name <name> --description <text>`, with optional `--context-window`, `--image`, `--original-image-detail`, and reasoning effort flags. Run `preview add` first to inspect the candidate, then pass the read `source_digest` via `--expected-source-digest` to perform the write.
 
-管理结果使用 `codex_models.cli.v1`，包含来源路径、原文字节的 SHA-256 `source_digest`、自定义模型及已有合并目录的 `catalog_digest` / `catalog_models`。写入必须带当前来源摘要；摘要变化返回 `source_conflict`，不创建备份或覆盖新内容。CLI 与 GUI 共用编辑器、备份和写锁。`preview` 不写文件，`source_saved` 只表示自定义源已保存，`sync_required: true` 表示尚需原同步服务更新 Codex 使用的目录。同步继续返回原有 `updated` / `no_change` 记录。
+### `codex_models.cli.v1` JSON Protocol
 
-`--json` 下错误也输出单个 JSON，并以非零码退出。若调用中断或结果未知，先 `read` 核对当前摘要及对象，再决定后续操作；不要盲目重复修改。Agent 可在没有图形界面的环境完成这些步骤；原生 App 仍用于持续管理模型。
+Management commands emit `codex_models.cli.v1`, including the source path, SHA-256 `source_digest` of raw file bytes, custom models, and existing merged catalog `catalog_digest` / `catalog_models`. Writes require the current source digest; a digest mismatch returns `source_conflict` without creating backups or overwriting newer content. The CLI and GUI share the same editor, backup, and write-lock implementation. `preview` writes nothing; `source_saved` indicates only that the custom source was saved; `sync_required: true` indicates the sync service still needs to run to update the catalog used by Codex. `sync` continues returning the existing `updated` / `no_change` record.
 
-## 从源码构建
+Under `--json`, errors also emit a single JSON payload and exit non-zero. If an invocation is interrupted or its outcome is unknown, run `read` first to verify the current digest and objects before deciding next steps—never blindly repeat mutations. Agents can perform these steps in headless environments while the native app remains the primary tool for ongoing model management.
 
-构建、测试、开发安装和发行流程见[开发与发行](docs/development.md)。
+### Building from Source & Release Pipeline
 
-## Windows 版本
+Build, test, local development installation, and release/CI pipeline details (including `product-version.json`, Sparkle contract verification, and Homebrew cask distribution) are documented in [docs/development.md](./docs/development.md).
 
-独立的 Python/tkinter 实现位于 [windows](./windows/README.md)，支持 Windows 原生 Codex 与 WSL 后端。Windows 便携预览包与 macOS 正式版共用 [v0.4.2 下载页面](https://github.com/gaofeng21cn/opl-codex-models/releases/tag/v0.4.2)，请按文件名选择对应系统。Windows 版目前手动同步，协议桥默认关闭，安装与使用说明见 Windows 文档。
+</details>
 
-## 许可证
+## License
 
-本项目采用 [Apache License 2.0](./LICENSE)。
+This project is licensed under the [Apache License 2.0](./LICENSE).
