@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var store: CatalogStore
+    @ObservedObject var updater: AppUpdater
     @SceneStorage("selectedDestination") private var selectedRawValue =
         SidebarDestination.overview.rawValue
 
@@ -39,6 +40,7 @@ struct ContentView: View {
         NavigationSplitView {
             SidebarView(
                 selection: selection,
+                updater: updater,
                 scheduler: store.snapshot.scheduler,
                 lastRunAt: store.snapshot.lastRunAt
             )

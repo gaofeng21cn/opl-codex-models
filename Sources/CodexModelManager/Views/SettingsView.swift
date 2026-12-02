@@ -1,5 +1,6 @@
 import AppKit
 import CodexModelCore
+import OPLMacMenuBarKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -93,6 +94,9 @@ struct SettingsView: View {
 
             Section("应用更新") {
                 LabeledContent("当前版本", value: updater.currentVersionLabel)
+                if updater.availableUpdateDisplayLabel != nil {
+                    OPLMenuBarUpdateBanner(updater: updater)
+                }
                 Toggle("自动检查更新", isOn: $updater.automaticallyChecksForUpdates)
                     .disabled(!updater.isConfigured)
                 LabeledContent("手动检查") {

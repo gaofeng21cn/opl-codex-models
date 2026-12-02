@@ -92,6 +92,7 @@ final class AppUpdaterTests: XCTestCase {
         let updater = AppUpdater(
             isConfigured: true,
             canCheckForUpdates: true,
+            availableUpdateVersion: "0.4.10",
             automaticallyChecksForUpdates: true,
             bundle: bundle
         ) {
@@ -102,9 +103,13 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertTrue(updater.canCheckForUpdates)
         XCTAssertTrue(updater.automaticallyChecksForUpdates)
         XCTAssertEqual(updater.currentVersionLabel, "v0.4.6")
+        XCTAssertEqual(updater.availableUpdateDisplayLabel, "v0.4.10")
 
         updater.checkForUpdates()
         XCTAssertEqual(triggered, 1)
+
+        updater.clearAvailableUpdate()
+        XCTAssertNil(updater.availableUpdateDisplayLabel)
 
         let decodedKey = try XCTUnwrap(Data(base64Encoded: AppUpdateConfiguration.canonicalPublicEDKey))
         XCTAssertEqual(decodedKey.count, 32)

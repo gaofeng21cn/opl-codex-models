@@ -1,7 +1,9 @@
+import OPLMacMenuBarKit
 import SwiftUI
 
 struct SidebarView: View {
     @Binding var selection: SidebarDestination?
+    @ObservedObject var updater: AppUpdater
     let scheduler: SchedulerSnapshot
     let lastRunAt: Date?
 
@@ -36,6 +38,20 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                OPLMenuBarUpdateBanner(updater: updater)
+                Text(updater.currentVersionLabel)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+        }
         .navigationTitle("模型目录")
     }
 

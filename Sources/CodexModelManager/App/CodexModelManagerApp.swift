@@ -16,7 +16,7 @@ struct CodexModelManagerApp: App {
 
     var body: some Scene {
         WindowGroup("Codex Models") {
-            ContentView(store: store)
+            ContentView(store: store, updater: updater)
                 .frame(minWidth: 1_280, minHeight: 680)
         }
         .defaultSize(width: 1_320, height: 760)

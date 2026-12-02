@@ -8,7 +8,10 @@ grep -Fq 'https://github.com/sparkle-project/Sparkle' "$ROOT_DIR/Package.swift"
 grep -Fq '.product(name: "Sparkle", package: "Sparkle")' "$ROOT_DIR/Package.swift"
 grep -Fq '@executable_path/../Frameworks' "$ROOT_DIR/Package.swift"
 
-grep -Fq 'SPUStandardUpdaterController' "$ROOT_DIR/Sources/CodexModelManager/Services/AppUpdater.swift"
+grep -Fq 'https://github.com/gaofeng21cn/opl-mac-menubar-kit' "$ROOT_DIR/Package.swift"
+grep -Fq '.product(name: "OPLMacMenuBarKit", package: "opl-mac-menubar-kit")' "$ROOT_DIR/Package.swift"
+grep -Fq 'import OPLMacMenuBarKit' "$ROOT_DIR/Sources/CodexModelManager/Services/AppUpdater.swift"
+grep -Fq 'typealias AppUpdater = OPLAppUpdater' "$ROOT_DIR/Sources/CodexModelManager/Services/AppUpdater.swift"
 grep -Fq 'checkForUpdates()' "$ROOT_DIR/Sources/CodexModelManager/App/CodexModelManagerApp.swift"
 grep -Fq 'checkForUpdates()' "$ROOT_DIR/Sources/CodexModelManager/Views/SettingsView.swift"
 
