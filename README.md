@@ -27,7 +27,7 @@ brew tap gaofeng21cn/one-person-lab
 brew install --cask opl-gateway-companion
 ```
 
-Or download `Codex-Models.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest), open the disk image, and drag the app into `/Applications`.
+Or download `OPL-Gateway-Companion.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest), open the disk image, and drag the app into `/Applications`.
 
 macOS supports dual-track updates: the app includes built-in Sparkle 2 automatic update checks and Ed25519 signature-verified updates (manage via `OPL Gateway Companion → Check for Updates…` in the menu bar or `Settings → App Updates`), while the downstream Homebrew Cask (`auto_updates true`) also supports manual upgrades anytime via `brew upgrade --cask opl-gateway-companion`.
 
@@ -74,7 +74,7 @@ A standalone Python/tkinter implementation for Codex catalog management is avail
 
 ### Companion CLI (`CodexModelSync`)
 
-`Contents/Helpers/CodexModelSync` inside `CodexModelManager.app` exposes both the new OPL Gateway / multi-agent distribution commands (`opl_gateway.cli.v1`) and the 100% backward-compatible Codex catalog commands (`codex_models.cli.v1`). All commands support `--config /path/to/config.json` and `--json`.
+`Contents/Helpers/CodexModelSync` inside `OPL Gateway Companion.app` exposes both the new OPL Gateway / multi-agent distribution commands (`opl_gateway.cli.v1`) and the 100% backward-compatible Codex catalog commands (`codex_models.cli.v1`). All commands support `--config /path/to/config.json` and `--json`.
 
 #### Gateway & Multi-Agent Commands (`opl_gateway.cli.v1`)
 

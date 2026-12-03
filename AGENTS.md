@@ -1,6 +1,6 @@
 # OPL Gateway Companion Repository Guide
 
-This repository owns the native macOS SwiftUI app (`CodexModelManager.app`,
+This repository owns the native macOS SwiftUI app (`OPL Gateway Companion.app`,
 branded as **OPL Gateway Companion**, evolving from Codex Models) and companion
 CLI (`CodexModelSync`), plus the Windows Python/tkinter port.
 

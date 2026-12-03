@@ -37,7 +37,7 @@ fi
 # Keep the ad-hoc development build separate from the notarized install. Using
 # the same path would replace the signed app and trigger Gatekeeper on the next
 # launch.
-app_path="$user_home_dir/Applications/CodexModelManager-Dev.app"
+app_path="$user_home_dir/Applications/OPL Gateway Companion Dev.app"
 /usr/bin/pkill -x CodexModelManager 2>/dev/null || true
 "$project_root/script/build_app.sh" --configuration debug --output "$app_path"
 

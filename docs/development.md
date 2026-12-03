@@ -23,8 +23,8 @@
 ```bash
 swift test
 ./script/verify_sparkle_contract.sh
-./script/build_app.sh --configuration release --output dist/CodexModelManager.app
-./script/verify_sparkle_contract.sh dist/CodexModelManager.app
+./script/build_app.sh --configuration release --output "dist/OPL Gateway Companion.app"
+./script/verify_sparkle_contract.sh "dist/OPL Gateway Companion.app"
 ```
 
 > 提示：若切换分支或升级工具链后 SwiftPM `.build` 缓存出现旧路径报错，可先执行 `rm -rf .build` 再运行上述验证命令。
@@ -39,7 +39,7 @@ swift test
 ./script/build_and_run.sh --verify
 ```
 
-该命令停止旧开发进程，生成临时签名包到 `~/Applications/CodexModelManager-Dev.app`，
+该命令停止旧开发进程，生成临时签名包到 `~/Applications/OPL Gateway Companion Dev.app`，
 并验证主进程与内置 `CodexModelSync` helper 运行。Windows 端测试与构筑入口位于
 `windows/`，由 `.github/workflows/windows.yml` 与 `windows-preview.yml` 维护。
 
@@ -48,11 +48,11 @@ swift test
 - **macOS 自动发行**（`.github/workflows/release.yml`）：更新 `product-version.json` 合并入 `main` 并推送匹配的 `v<version>` Annotated Tag 后，先核对祖先关系与现有 Release，再调用
   `gaofeng21cn/opl-release/.github/workflows/reusable-macos-sparkle-release.yml@v1` 执行
   通用二进制构筑（`--universal`）、Developer ID 签名、App/DMG 公证装订、`appcast.xml`
-  Ed25519 签名与公开发布回读校验；`release.yml` 仅发布精确的 `Codex-Models.dmg`、
+  Ed25519 签名与公开发布回读校验；`release.yml` 仅发布精确的 `OPL-Gateway-Companion.dmg`、
   `.sha256` 与 `appcast.xml`。
 - **本地离线打包**（调试用）：`SIGNING_IDENTITY=... TEAM_ID=... APPLE_NOTARY_PROFILE=... ./script/release.sh X.Y.Z`
   构筑并公证通用 DMG 到 `dist/`。
 - **Homebrew 分发与原地升级兼容**：`homebrew-one-person-lab` 的 `Casks/opl-gateway-companion.rb` 开启
   `auto_updates true` 并与 GitHub Release + Sparkle 2 自动更新协同工作（`cask_renames.json`
   将旧安装名 `opl-codex-model-manager` 与 `opl-codex-models` 自动迁移至 `opl-gateway-companion`）。
-  应用包内部 bundle ID（`com.onepersonlab.codex-model-manager`）、可执行文件名（`CodexModelManager`）、helper（`CodexModelSync`）、LaunchAgent（`com.onepersonlab.codex-model-manager.sync`）、DMG 资产名（`Codex-Models.dmg`）与配置目录（`~/Library/Application Support/CodexModelManager/`）保持稳定，确保旧版 `0.4.x` 无损原地升级。
+  应用包与 DMG 对外统一使用 `OPL Gateway Companion.app` / `OPL-Gateway-Companion.dmg`；内部 bundle ID（`com.onepersonlab.codex-model-manager`）、可执行文件名（`CodexModelManager`）、helper（`CodexModelSync`）、LaunchAgent（`com.onepersonlab.codex-model-manager.sync`，应用启动时自动自愈旧 `.app` 路径）与配置目录（`~/Library/Application Support/CodexModelManager/`）保持稳定，确保旧版无损升级。

@@ -4,7 +4,7 @@ set -euo pipefail
 
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 configuration="debug"
-output_path="$project_root/dist/CodexModelManager.app"
+output_path="$project_root/dist/OPL Gateway Companion.app"
 signing_identity="-"
 version="$(/usr/bin/plutil -extract version raw -o - "$project_root/product-version.json")"
 build_number=""
@@ -156,13 +156,13 @@ fi
 
 /usr/bin/plutil -create xml1 "$plist_path"
 /usr/bin/plutil -insert CFBundleDevelopmentRegion -string "zh_CN" "$plist_path"
-# Preserve the executable and bundle identifiers; localized metadata and CFBundleDisplayName supply the visible product name.
+# Preserve the executable and bundle identifiers; localized metadata and CFBundleName/CFBundleDisplayName supply the visible product name.
 /usr/bin/plutil -insert CFBundleDisplayName -string "OPL Gateway Companion" "$plist_path"
 /usr/bin/plutil -insert CFBundleExecutable -string "CodexModelManager" "$plist_path"
 /usr/bin/plutil -insert CFBundleIconFile -string "AppIcon" "$plist_path"
 /usr/bin/plutil -insert CFBundleIdentifier -string "com.onepersonlab.codex-model-manager" "$plist_path"
 /usr/bin/plutil -insert CFBundleInfoDictionaryVersion -string "6.0" "$plist_path"
-/usr/bin/plutil -insert CFBundleName -string "CodexModelManager" "$plist_path"
+/usr/bin/plutil -insert CFBundleName -string "OPL Gateway Companion" "$plist_path"
 /usr/bin/plutil -insert CFBundlePackageType -string "APPL" "$plist_path"
 /usr/bin/plutil -insert CFBundleShortVersionString -string "$version" "$plist_path"
 /usr/bin/plutil -insert CFBundleVersion -string "$build_number" "$plist_path"

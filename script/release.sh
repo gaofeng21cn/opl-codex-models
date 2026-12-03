@@ -34,15 +34,15 @@ else
 fi
 
 dist="$project_root/dist"
-dmg="$dist/Codex-Models.dmg"
+dmg="$dist/OPL-Gateway-Companion.dmg"
 checksum="$dmg.sha256"
 staging="$(/usr/bin/mktemp -d /tmp/codex-model-manager-release.XXXXXX)"
 payload="$staging/payload"
-app="$payload/CodexModelManager.app"
-staged_dmg="$staging/Codex-Models.dmg"
+app="$payload/OPL Gateway Companion.app"
+staged_dmg="$staging/OPL-Gateway-Companion.dmg"
 trap '/bin/rm -rf -- "$staging"' EXIT
 /bin/mkdir -p "$dist" "$payload"
-/bin/rm -rf "$dist/CodexModelManager.app"
+/bin/rm -rf "$dist/OPL Gateway Companion.app"
 
 "$project_root/script/build_app.sh" \
     --configuration release \
