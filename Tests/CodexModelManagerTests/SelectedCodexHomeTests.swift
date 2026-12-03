@@ -1,7 +1,9 @@
 @testable import CodexModelCore
 @testable import CodexModelManager
 import Foundation
+#if canImport(XCTest)
 import XCTest
+#endif
 
 final class SelectedCodexHomeTests: XCTestCase {
     func testSettingsSetupAndBothCommandFormsShareSelectedHome() throws {
@@ -71,8 +73,11 @@ final class SelectedCodexHomeTests: XCTestCase {
         var configuration = fixture.configuration
         configuration.codexHomePath = fixture.selectedHome.path
         try configuration.save(to: fixture.appConfiguration)
-        let helper = Bundle(for: Self.self).bundleURL.deletingLastPathComponent()
-            .appendingPathComponent("CodexModelSync")
+        let bundleURL = Bundle(for: Self.self).bundleURL
+        let parentCandidate = bundleURL.deletingLastPathComponent().appendingPathComponent("CodexModelSync")
+        let helper = FileManager.default.isExecutableFile(atPath: parentCandidate.path)
+            ? parentCandidate
+            : bundleURL.appendingPathComponent("CodexModelSync")
         let result = try ProcessRunner.run(helper,
             arguments: ["--config", fixture.appConfiguration.path, "--json"],
             environment: [
