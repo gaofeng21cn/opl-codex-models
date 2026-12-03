@@ -104,7 +104,7 @@ struct SettingsView: View {
                         updater.checkForUpdates()
                     }
                     .disabled(!updater.canCheckForUpdates)
-                    .help(updater.isConfigured ? "检查 Codex Models 更新" : "仅在打包安装后的应用内可用")
+                    .help(updater.isConfigured ? "检查 OPL Gateway Companion 更新" : "仅在打包安装后的应用内可用")
                 }
             }
 

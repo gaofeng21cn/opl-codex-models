@@ -73,7 +73,7 @@ test "$(/usr/bin/plutil -extract status raw -o - "$dist/app-notarization.json")"
 /bin/ln -s /Applications "$payload/Applications"
 /bin/rm -f "$dmg" "$checksum"
 /usr/bin/hdiutil create \
-    -volname "Codex Models" \
+    -volname "OPL Gateway Companion" \
     -srcfolder "$payload" \
     -ov \
     -format UDZO \

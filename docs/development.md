@@ -1,6 +1,7 @@
 # 开发与发行
 
-本文面向维护者，负责源码验证和交付流程；用户安装与使用见 [README](../README.md)。
+本文面向维护者，负责源码验证和交付流程；用户安装与使用见 [README](../README.md)，
+多协议 API Key 管理与多 Agent 分发演进设计见 [OPL Gateway Companion 架构演进设计文档](./architecture-opl-gateway-companion.md)。
 版本唯一真相由 [`product-version.json`](../product-version.json) 持有，`Package.swift`
 持有依赖与目标，[`script/`](../script) 持有本地构建与打包脚本，`.github/workflows/`
 持有 CI 与发行流水线。
@@ -40,6 +41,7 @@ swift test
   `.sha256` 与 `appcast.xml`。
 - **本地离线打包**（调试用）：`SIGNING_IDENTITY=... TEAM_ID=... APPLE_NOTARY_PROFILE=... ./script/release.sh X.Y.Z`
   构筑并公证通用 DMG 到 `dist/`。
-- **Homebrew 分发**：`homebrew-one-person-lab` 的 `Casks/opl-codex-models.rb` 开启
-  `auto_updates true` 并与 GitHub Release + Sparkle 2 自动更新协同工作。应用包内部
-  bundle ID（`com.onepersonlab.codex-model-manager`）、helper 名称与配置目录保持稳定。
+- **Homebrew 分发**：`homebrew-one-person-lab` 的 `Casks/opl-gateway-companion.rb` 开启
+  `auto_updates true` 并与 GitHub Release + Sparkle 2 自动更新协同工作（`cask_renames.json`
+  将旧安装名 `opl-codex-model-manager` 与 `opl-codex-models` 自动迁移至 `opl-gateway-companion`）。
+  应用包内部 bundle ID（`com.onepersonlab.codex-model-manager`）、helper 名称、DMG 资产名（`Codex-Models.dmg`）与配置目录保持稳定，确保旧版原地升级。

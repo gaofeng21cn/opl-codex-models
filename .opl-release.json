@@ -1,8 +1,8 @@
 {
   "schema_version": "opl.release.v1",
-  "subject_id": "opl-codex-models",
+  "subject_id": "opl-gateway-companion",
   "kind": "product",
-  "repository": "gaofeng21cn/opl-codex-models",
+  "repository": "gaofeng21cn/opl-gateway-companion",
   "schedule": "daily_patch",
   "trigger": "tag",
   "tag_prefix": "v",

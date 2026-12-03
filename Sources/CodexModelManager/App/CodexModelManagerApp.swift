@@ -15,7 +15,7 @@ struct CodexModelManagerApp: App {
     @StateObject private var updater = AppUpdater()
 
     var body: some Scene {
-        WindowGroup("Codex Models") {
+        WindowGroup("OPL Gateway Companion") {
             ContentView(store: store, updater: updater)
                 .frame(minWidth: 1_280, minHeight: 680)
         }
