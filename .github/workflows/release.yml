@@ -52,8 +52,8 @@ jobs:
       subject_id: opl-gateway-companion
       lane: stable
       release_tag: ${{ github.ref_name }}
-      app_name: CodexModelManager.app
-      dmg_name: Codex-Models.dmg
+      app_name: OPL Gateway Companion.app
+      dmg_name: OPL-Gateway-Companion.dmg
       volume_name: OPL Gateway Companion
       bundle_id: com.onepersonlab.codex-model-manager
       display_name: OPL Gateway Companion
@@ -62,7 +62,7 @@ jobs:
       expected_feed_url: "https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml"
       verify_binaries: "Contents/MacOS/CodexModelManager,Contents/Helpers/CodexModelSync"
       preflight_command: "swift test && ./script/verify_sparkle_contract.sh"
-      build_app_command: './script/build_app.sh --configuration release --output dist/CodexModelManager.app --identity "$OPL_SIGNING_IDENTITY" --version "${RELEASE_TAG#v}" --universal'
+      build_app_command: './script/build_app.sh --configuration release --output "dist/OPL Gateway Companion.app" --identity "$OPL_SIGNING_IDENTITY" --version "${RELEASE_TAG#v}" --universal'
       runs_on: macos-15
       emit_receipt: false
 
@@ -92,11 +92,11 @@ jobs:
           if [ '${{ needs.preflight.outputs.published }}' = 'true' ]; then
             gh release download "$RELEASE_TAG" \
               --repo "$REPOSITORY" \
-              --pattern 'Codex-Models.dmg*' \
+              --pattern 'OPL-Gateway-Companion.dmg*' \
               --pattern 'appcast.xml' \
               --dir dist
           else
-            (cd dist && sha256sum --check Codex-Models.dmg.sha256)
+            (cd dist && sha256sum --check OPL-Gateway-Companion.dmg.sha256)
             printf 'OPL Gateway Companion %s\n\nSigned and notarized universal macOS App with Sparkle 2 in-app automatic updates alongside Homebrew Cask. Source: %s.\n' \
               "${RELEASE_TAG#v}" "$SOURCE_SHA" > "$RUNNER_TEMP/release-notes.md"
             gh release create "$RELEASE_TAG" \
@@ -104,8 +104,8 @@ jobs:
               --verify-tag \
               --title "OPL Gateway Companion ${RELEASE_TAG#v}" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
-              dist/Codex-Models.dmg \
-              dist/Codex-Models.dmg.sha256 \
+              dist/OPL-Gateway-Companion.dmg \
+              dist/OPL-Gateway-Companion.dmg.sha256 \
               dist/appcast.xml
           fi
 
@@ -113,13 +113,13 @@ jobs:
             "https://api.github.com/repos/$REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/public-release.json"
           jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false' "$RUNNER_TEMP/public-release.json" >/dev/null
 
-          python3 - "$RUNNER_TEMP/public-release.json" "dist/Codex-Models.dmg" "dist/Codex-Models.dmg.sha256" "dist/appcast.xml" "$REPOSITORY" "$RELEASE_TAG" <<'PY'
+          python3 - "$RUNNER_TEMP/public-release.json" "dist/OPL-Gateway-Companion.dmg" "dist/OPL-Gateway-Companion.dmg.sha256" "dist/appcast.xml" "$REPOSITORY" "$RELEASE_TAG" <<'PY'
           import hashlib, json, os, sys
           import xml.etree.ElementTree as ET
 
           release_path, dmg_path, sha_path, appcast_path, repo, tag = sys.argv[1:7]
           release = json.loads(open(release_path, encoding="utf-8").read())
-          expected = {"Codex-Models.dmg": dmg_path, "Codex-Models.dmg.sha256": sha_path, "appcast.xml": appcast_path}
+          expected = {"OPL-Gateway-Companion.dmg": dmg_path, "OPL-Gateway-Companion.dmg.sha256": sha_path, "appcast.xml": appcast_path}
           assets = {a["name"]: a for a in release["assets"]}
           if set(assets) != set(expected):
               raise SystemExit(f"Unexpected asset set: {sorted(assets)}")
@@ -145,7 +145,7 @@ jobs:
           enc = item.find("enclosure")
           if enc is None:
               raise SystemExit("Missing enclosure in appcast")
-          expected_url = f"https://github.com/{repo}/releases/download/{tag}/Codex-Models.dmg"
+          expected_url = f"https://github.com/{repo}/releases/download/{tag}/OPL-Gateway-Companion.dmg"
           if enc.attrib.get("url") != expected_url:
               raise SystemExit(f"Unexpected enclosure url: {enc.attrib.get('url')}")
           if enc.attrib.get("length") != str(os.path.getsize(dmg_path)):

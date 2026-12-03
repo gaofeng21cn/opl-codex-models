@@ -19,6 +19,7 @@ final class CatalogStore: ObservableObject {
     let configurationURL: URL
     private var service: CatalogDataService?
     private var configurationErrorMessage: String?
+    private var didAttemptLaunchAgentRepair = false
 
     var isConfigured: Bool { service != nil }
     var isBusy: Bool { isSyncing || isAddingModel || isDeletingModel || isSavingReasoning || isApplyingConfiguration }
@@ -84,12 +85,28 @@ final class CatalogStore: ObservableObject {
             errorMessage = configurationErrorMessage
             return
         }
+        let pathsForRepair: CatalogPaths?
+        if !didAttemptLaunchAgentRepair, let currentPaths = paths {
+            didAttemptLaunchAgentRepair = true
+            pathsForRepair = currentPaths
+        } else {
+            pathsForRepair = nil
+        }
+        let helperURL = Self.packagedHelperURL
+        let configURL = configurationURL
         isRefreshing = true
         defer { isRefreshing = false }
         do {
             let service = service
             snapshot = try await Task.detached(priority: .userInitiated) {
-                try service.loadSnapshot()
+                if let pathsForRepair {
+                    LaunchAgentInstaller.repairHelperPathIfNeeded(
+                        paths: pathsForRepair,
+                        helperURL: helperURL,
+                        configurationURL: configURL
+                    )
+                }
+                return try service.loadSnapshot()
             }.value
         } catch {
             errorMessage = error.localizedDescription

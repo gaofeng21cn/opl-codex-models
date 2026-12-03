@@ -137,6 +137,49 @@ final class AppConfigurationTests: XCTestCase {
         )
     }
 
+    func testLaunchAgentDetectsBrokenOldAppBundleHelperPath() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        let helperURL = directory.appendingPathComponent("OPL Gateway Companion.app/Contents/Helpers/CodexModelSync")
+        try FileManager.default.createDirectory(at: helperURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: helperURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helperURL.path)
+
+        let existingOtherHelper = directory.appendingPathComponent("existing-helper")
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: existingOtherHelper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: existingOtherHelper.path)
+
+        let plistURL = directory.appendingPathComponent("com.onepersonlab.codex-model-manager.sync.plist")
+        func writePlist(programPath: String) throws {
+            let obj: [String: Any] = [
+                "Label": "com.onepersonlab.codex-model-manager.sync",
+                "ProgramArguments": [programPath, "--config", directory.appendingPathComponent("config.json").path]
+            ]
+            let data = try PropertyListSerialization.data(fromPropertyList: obj, format: .xml, options: 0)
+            try data.write(to: plistURL, options: .atomic)
+        }
+
+        // 1. Points to removed old CodexModelManager.app helper while current helper is executable -> needs repair
+        try writePlist(programPath: directory.appendingPathComponent("CodexModelManager.app/Contents/Helpers/CodexModelSync").path)
+        XCTAssertTrue(LaunchAgentInstaller.needsHelperPathRepair(plistURL: plistURL, currentHelperURL: helperURL))
+
+        // 2. Already points to currentHelperURL -> does NOT need repair
+        try writePlist(programPath: helperURL.path)
+        XCTAssertFalse(LaunchAgentInstaller.needsHelperPathRepair(plistURL: plistURL, currentHelperURL: helperURL))
+
+        // 3. Points to another existing executable -> does NOT need repair
+        try writePlist(programPath: existingOtherHelper.path)
+        XCTAssertFalse(LaunchAgentInstaller.needsHelperPathRepair(plistURL: plistURL, currentHelperURL: helperURL))
+
+        // 4. Current helper running from /Volumes/... DMG mount -> does NOT repair
+        try writePlist(programPath: directory.appendingPathComponent("missing-helper").path)
+        let mountedHelper = URL(fileURLWithPath: "/Volumes/OPL Gateway Companion/OPL Gateway Companion.app/Contents/Helpers/CodexModelSync")
+        XCTAssertFalse(LaunchAgentInstaller.needsHelperPathRepair(plistURL: plistURL, currentHelperURL: mountedHelper))
+    }
+
     private func makeConfiguration(customSourcePath: String) throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

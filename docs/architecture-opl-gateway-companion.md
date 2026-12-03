@@ -21,11 +21,11 @@
 | 维度 | 新标识 / 新值 | 兼容策略 |
 | :--- | :--- | :--- |
 | **GitHub 仓库** | `gaofeng21cn/opl-gateway-companion` | 由 `gaofeng21cn/opl-codex-models` 重命名，GitHub 自动保留旧 URL 301 重定向 |
-| **产品展示名** | `OPL Gateway Companion`（中文：`OPL 网关助手`） | `CFBundleDisplayName`、`InfoPlist.strings`、窗口标题、DMG 卷标同步更新 |
+| **产品展示名与应用包** | `OPL Gateway Companion.app` / `OPL-Gateway-Companion.dmg`<br>中文名：`OPL 网关助手` | `CFBundleName`、`CFBundleDisplayName`、`InfoPlist.strings`、窗口标题、`.app` 包名、DMG 文件名与卷标全面对齐产品名 |
 | **Homebrew Cask** | `opl-gateway-companion` | 通过 `homebrew-one-person-lab/cask_renames.json` 将 `opl-codex-model-manager` 与 `opl-codex-models` 双重映射至 `opl-gateway-companion` |
 | **OPL Release Subject** | `opl-gateway-companion` | 同步 `.opl-release.json`、`release.yml` 与 `opl-release/fleet.json` |
-| **Sparkle Feed URL** | `https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml` | 老版本 `0.4.x` 访问旧 URL 通过 GitHub 301 自动跳至新 `appcast.xml` 原地升级 |
-| **稳定内部兼容锚点** | `CFBundleIdentifier = com.onepersonlab.codex-model-manager`<br>`CFBundleExecutable = CodexModelManager`<br>`CodexModelManager.app` / `Codex-Models.dmg`<br>Helper `CodexModelSync`<br>LaunchAgent `com.onepersonlab.codex-model-manager.sync`<br>配置目录 `~/Library/Application Support/CodexModelManager/` | **保持不变**，确保老版本升级不丢配置、不中断 LaunchAgent、已有 `v0.4.10` 发布资产不 404 |
+| **Sparkle Feed URL** | `https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml` | 老版本 `0.4.x` / `0.5.0` 访问 URL 通过 `appcast.xml` 原地升级 |
+| **稳定内部兼容锚点** | `CFBundleIdentifier = com.onepersonlab.codex-model-manager`<br>`CFBundleExecutable = CodexModelManager`<br>Helper `CodexModelSync`（应用启动自动自愈旧 LaunchAgent helper 路径）<br>LaunchAgent `com.onepersonlab.codex-model-manager.sync`<br>配置目录 `~/Library/Application Support/CodexModelManager/` | **保持不变**，确保老版本升级不丢配置、LaunchAgent 自动切至新 `.app` 路径、已有发布历史不损坏 |
 
 ---
 

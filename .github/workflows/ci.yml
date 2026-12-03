@@ -19,6 +19,6 @@ jobs:
       - name: Verify Sparkle contract
         run: ./script/verify_sparkle_contract.sh
       - name: Build app bundle
-        run: ./script/build_app.sh --configuration release --output dist/CodexModelManager.app
+        run: ./script/build_app.sh --configuration release --output "dist/OPL Gateway Companion.app"
       - name: Verify built app bundle Sparkle wiring
-        run: ./script/verify_sparkle_contract.sh dist/CodexModelManager.app
+        run: ./script/verify_sparkle_contract.sh "dist/OPL Gateway Companion.app"

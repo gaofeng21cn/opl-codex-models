@@ -160,6 +160,7 @@ struct LegacyXCTestRegressionBridge {
         try suite.testSettingsRoundTripPreservesSparseOverridesAndVisibility()
         try suite.testDiscoversChatGptEmbeddedCodexRuntime()
         try suite.testLaunchAgentUsesUserPackageManagerPath()
+        try suite.testLaunchAgentDetectsBrokenOldAppBundleHelperPath()
     }
 
     @Test @MainActor func appUpdaterSuite() throws {

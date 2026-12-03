@@ -27,7 +27,7 @@ brew tap gaofeng21cn/one-person-lab
 brew install --cask opl-gateway-companion
 ```
 
-也可以从 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest) 下载 `Codex-Models.dmg`，打开后将应用拖入“应用程序”文件夹。
+也可以从 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest) 下载 `OPL-Gateway-Companion.dmg`，打开后将 `OPL Gateway Companion.app` 拖入“应用程序”文件夹。
 
 macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查与 Ed25519 签名校验更新（可在菜单栏「OPL Gateway Companion → 检查更新…」或「同步日志与设置 → 路径与系统设置」中管理）；同时下游 Homebrew Cask（`auto_updates true`）支持随时通过 `brew upgrade --cask opl-gateway-companion` 手动升级。旧名 `opl-codex-model-manager` 或 `opl-codex-models` 用户执行 `brew update` 后即可平滑迁移，原有模型与设置完整保留。
 

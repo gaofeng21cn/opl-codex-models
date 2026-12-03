@@ -165,6 +165,44 @@ public enum LaunchAgentInstaller {
         }
     }
 
+    /// Detects whether an existing LaunchAgent plist points to a stale/missing helper path
+    /// (for example after renaming `/Applications/CodexModelManager.app` -> `/Applications/OPL Gateway Companion.app`)
+    /// while the currently running app bundle carries a valid non-DMG helper binary.
+    public static func needsHelperPathRepair(plistURL: URL, currentHelperURL: URL) -> Bool {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: plistURL.path),
+              fm.isExecutableFile(atPath: currentHelperURL.path),
+              !currentHelperURL.standardizedFileURL.path.hasPrefix("/Volumes/"),
+              let data = try? Data(contentsOf: plistURL),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let programArgs = plist["ProgramArguments"] as? [String],
+              let recordedPath = programArgs.first,
+              !recordedPath.isEmpty else {
+            return false
+        }
+        return recordedPath != currentHelperURL.path && !fm.isExecutableFile(atPath: recordedPath)
+    }
+
+    /// Rewrites and reloads the LaunchAgent plist if its recorded helper path no longer exists on disk.
+    @discardableResult
+    public static func repairHelperPathIfNeeded(
+        paths: CatalogPaths,
+        helperURL: URL,
+        configurationURL: URL,
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> Bool {
+        guard needsHelperPathRepair(plistURL: paths.launchAgentPlist, currentHelperURL: helperURL) else {
+            return false
+        }
+        _ = try? install(
+            paths: paths,
+            helperURL: helperURL,
+            configurationURL: configurationURL,
+            homeDirectory: homeDirectory
+        )
+        return true
+    }
+
     static func propertyList(
         paths: CatalogPaths,
         helperURL: URL,
