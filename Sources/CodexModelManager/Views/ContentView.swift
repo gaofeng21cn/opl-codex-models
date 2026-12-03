@@ -33,24 +33,23 @@ struct ContentView: View {
         NavigationSplitView {
             SidebarView(
                 selection: selection,
+                store: store,
                 gatewayStore: gatewayStore,
-                updater: updater,
-                scheduler: store.snapshot.scheduler,
-                lastRunAt: store.snapshot.lastRunAt
+                updater: updater
             )
-            .frame(minWidth: 215)
-            .navigationSplitViewColumnWidth(min: 215, ideal: 235, max: 290)
-            .clipped()
+            .navigationSplitViewColumnWidth(min: 205, ideal: 225, max: 270)
         } detail: {
             VStack(spacing: 0) {
                 ModelWhitelistBannerView(gatewayStore: gatewayStore)
 
                 if let banner = gatewayStore.statusBannerMessage {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                        Circle()
+                            .fill(Color.green)
+                            .frame(width: 7, height: 7)
                         Text(banner)
                             .font(.caption)
+                            .foregroundStyle(.primary)
                         Spacer()
                         Button {
                             gatewayStore.statusBannerMessage = nil
@@ -62,65 +61,13 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 7)
-                    .background(Color.green.opacity(0.10))
+                    .padding(.vertical, 8)
+                    .background(.bar)
                     .overlay(alignment: .bottom) { Divider() }
                 }
 
                 detailView
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .toolbar {
-                ToolbarItemGroup {
-                    Button {
-                        gatewayStore.reloadLocalSnapshots()
-                        if store.isConfigured {
-                            Task { await store.refresh() }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .help("刷新网关、Agent 与本地目录状态")
-                    .disabled(store.isRefreshing)
-
-                    Button {
-                        Task { await gatewayStore.probeAllGroupModels() }
-                    } label: {
-                        if gatewayStore.isProbingModels {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Image(systemName: "sparkles")
-                        }
-                    }
-                    .help("探测全部分组真实模型白名单")
-                    .disabled(gatewayStore.isProbingModels || gatewayStore.state.managedGroupKeys.isEmpty)
-
-                    Button {
-                        Task { await store.syncNow() }
-                    } label: {
-                        if store.isSyncing {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
-                        }
-                    }
-                    .help("立即运行 Codex 目录同步任务")
-                    .disabled(store.isSyncing || !store.isConfigured)
-
-                    Button {
-                        store.isPresentingAddModel = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .help("新增 Codex 自定义模型")
-                    .disabled(!store.isConfigured)
-
-                    SettingsLink {
-                        Image(systemName: "gearshape")
-                    }
-                    .help("设置")
-                }
             }
         }
         .navigationSplitViewStyle(.balanced)
@@ -153,13 +100,46 @@ struct ContentView: View {
             GatewaySectionView(gatewayStore: gatewayStore)
         case .agents:
             AgentDistributionView(gatewayStore: gatewayStore)
-        case .codexCatalog:
-            CodexCatalogHubView(store: store)
-        case .logsAndSettings:
-            LogsAndSettingsHubView(
-                store: store,
-                gatewayStore: gatewayStore,
-                updater: updater
+        case .codexOverview:
+            if store.isConfigured {
+                OverviewView(store: store)
+            } else {
+                SetupView(store: store)
+            }
+        case .codexAllModels:
+            if store.isConfigured {
+                ModelListView(
+                    store: store,
+                    title: "全部模型",
+                    subtitle: "OpenAI 官方目录与本机自定义模型的合并结果（共 \(store.snapshot.models.count) 个）",
+                    models: store.snapshot.models
+                )
+            } else {
+                SetupView(store: store)
+            }
+        case .codexCustomModels:
+            if store.isConfigured {
+                ModelListView(
+                    store: store,
+                    title: "自定义模型",
+                    subtitle: "由本机权威自定义源维护，优先级位于官方模型之后",
+                    models: store.snapshot.customModels,
+                    addAction: { store.isPresentingAddModel = true }
+                )
+            } else {
+                SetupView(store: store)
+            }
+        case .gatewayLogs:
+            GatewayDiagnosticLogsView(
+                entries: gatewayStore.state.diagnosticLogs,
+                onRefresh: { gatewayStore.reloadLocalSnapshots() }
+            )
+        case .codexSyncLogs:
+            SyncLogView(
+                records: store.snapshot.records,
+                isSyncing: store.isSyncing,
+                isConfigured: store.isConfigured,
+                onSyncNow: { Task { await store.syncNow() } }
             )
         }
     }

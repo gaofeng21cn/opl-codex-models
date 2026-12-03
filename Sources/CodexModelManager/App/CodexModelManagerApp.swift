@@ -26,9 +26,10 @@ struct CodexModelManagerApp: App {
                 updater: updater,
                 selectedRawValue: $selectedRawValue
             )
-            .frame(minWidth: 1_280, minHeight: 700)
+            .frame(minWidth: 960, minHeight: 620)
         }
-        .defaultSize(width: 1_340, height: 800)
+        .defaultSize(width: 1_160, height: 740)
+        .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("检查更新…") {
@@ -64,8 +65,8 @@ struct CodexModelManagerApp: App {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(store.isSyncing || !store.isConfigured)
 
-                Button("新增自定义模型") {
-                    selectedRawValue = SidebarDestination.codexCatalog.rawValue
+                Button("新增自定义模型…") {
+                    selectedRawValue = SidebarDestination.codexCustomModels.rawValue
                     store.isPresentingAddModel = true
                 }
                 .keyboardShortcut("n")

@@ -117,6 +117,22 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(decodedKey.count, 32)
     }
 
+    func testSidebarDestinationFlattenedGroupsAndLegacyMigration() {
+        XCTAssertEqual(
+            SidebarDestination.controlPlaneItems + SidebarDestination.codexCatalogItems + SidebarDestination.diagnosticItems,
+            SidebarDestination.allCases
+        )
+        XCTAssertEqual(SidebarDestination.resolve("gateway"), .gateway)
+        XCTAssertEqual(SidebarDestination.resolve("agents"), .agents)
+        XCTAssertEqual(SidebarDestination.resolve("overview"), .codexOverview)
+        XCTAssertEqual(SidebarDestination.resolve("allModels"), .codexAllModels)
+        XCTAssertEqual(SidebarDestination.resolve("codexCatalog"), .codexAllModels)
+        XCTAssertEqual(SidebarDestination.resolve("customModels"), .codexCustomModels)
+        XCTAssertEqual(SidebarDestination.resolve("logs"), .codexSyncLogs)
+        XCTAssertEqual(SidebarDestination.resolve("logsAndSettings"), .gatewayLogs)
+        XCTAssertEqual(SidebarDestination.resolve("unknown-legacy-tab"), .gateway)
+    }
+
     private func makeTestAppBundle(
         at bundleURL: URL,
         feedURL: String?,

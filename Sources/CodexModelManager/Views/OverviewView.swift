@@ -3,169 +3,126 @@ import SwiftUI
 struct OverviewView: View {
     @ObservedObject var store: CatalogStore
 
-    private let metricColumns = [
-        GridItem(.flexible(minimum: 150), spacing: 12),
-        GridItem(.flexible(minimum: 150), spacing: 12),
-        GridItem(.flexible(minimum: 150), spacing: 12),
-        GridItem(.flexible(minimum: 150), spacing: 12)
-    ]
-
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
+        Form {
+            Section("模型统计") {
+                LabeledContent("OpenAI 官方模型") {
+                    Text("\(store.snapshot.officialModels.count)")
+                        .monospacedDigit()
+                }
+                LabeledContent("本机自定义模型") {
+                    Text("\(store.snapshot.customModels.count)")
+                        .monospacedDigit()
+                }
+                LabeledContent("当前合并总数") {
+                    Text("\(store.snapshot.models.count)")
+                        .monospacedDigit()
+                }
+                LabeledContent("累计自动同步") {
+                    Text(store.snapshot.scheduler.runs.map { "\($0) 次" } ?? "未知")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
 
-                LazyVGrid(columns: metricColumns, spacing: 12) {
-                    MetricTile(
-                        title: "OpenAI 官方",
-                        value: String(store.snapshot.officialModels.count),
-                        icon: "building.columns"
-                    )
-                    MetricTile(
-                        title: "自定义",
-                        value: String(store.snapshot.customModels.count),
-                        icon: "slider.horizontal.3"
-                    )
-                    MetricTile(
-                        title: "当前总数",
-                        value: String(store.snapshot.models.count),
-                        icon: "square.stack.3d.up"
-                    )
-                    MetricTile(
-                        title: "累计执行",
-                        value: store.snapshot.scheduler.runs.map(String.init) ?? "未知",
-                        icon: "clock.arrow.trianglehead.counterclockwise.rotate.90"
+            Section("自动同步任务") {
+                LabeledContent("LaunchAgent 状态") {
+                    StatusBadge(
+                        title: store.snapshot.scheduler.isHealthy ? "运行正常" : "需要检查",
+                        color: store.snapshot.scheduler.isHealthy ? .green : .orange
                     )
                 }
-
-                schedulerSection
-                recentRunsSection
-                filesSection
-            }
-            .padding(24)
-            .frame(maxWidth: 1_080, alignment: .leading)
-        }
-        .navigationTitle("概览")
-    }
-
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Codex 模型目录")
-                    .font(.title2.weight(.semibold))
-                Text(store.snapshot.latestRecord?.appVersion ?? "等待首次同步")
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            StatusBadge(
-                title: store.snapshot.scheduler.isHealthy ? "同步正常" : "需要检查",
-                color: store.snapshot.scheduler.isHealthy ? .green : .orange,
-                systemImage: store.snapshot.scheduler.isHealthy
-                    ? "checkmark.circle.fill"
-                    : "exclamationmark.triangle.fill"
-            )
-        }
-    }
-
-    private var schedulerSection: some View {
-        GroupBox {
-            Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 12) {
-                GridRow {
-                    InfoLabel(title: "最后执行", value: lastRunText)
-                    InfoLabel(
-                        title: "最近结果",
-                        value: statusTitle(store.snapshot.latestRecord?.status)
-                    )
-                    InfoLabel(
-                        title: "退出码",
-                        value: store.snapshot.scheduler.lastExitCode.map(String.init) ?? "未知"
-                    )
-                }
-                GridRow {
-                    InfoLabel(
-                        title: "Codex 版本",
-                        value: store.snapshot.latestRecord?.appVersion ?? "未知"
-                    )
-                    InfoLabel(
-                        title: "执行周期",
-                        value: intervalText
-                    )
-                    InfoLabel(
-                        title: "错误日志",
-                        value: store.snapshot.scheduler.errorLogBytes == 0
+                LabeledContent("最后执行", value: lastRunText)
+                LabeledContent("最近结果", value: statusTitle(store.snapshot.latestRecord?.status))
+                LabeledContent("退出码", value: store.snapshot.scheduler.lastExitCode.map(String.init) ?? "未知")
+                LabeledContent("Codex 版本", value: store.snapshot.latestRecord?.appVersion ?? "未知")
+                LabeledContent("执行周期", value: intervalText)
+                LabeledContent("错误日志") {
+                    Text(
+                        store.snapshot.scheduler.errorLogBytes == 0
                             ? "0 bytes"
                             : "\(store.snapshot.scheduler.errorLogBytes) bytes"
                     )
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
-        } label: {
-            Label("同步任务", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
-        }
-    }
 
-    private var recentRunsSection: some View {
-        GroupBox {
-            if store.snapshot.records.isEmpty {
-                ContentUnavailableView(
-                    "尚无同步记录",
-                    systemImage: "list.bullet.rectangle"
-                )
-                .frame(height: 150)
-            } else {
-                VStack(spacing: 0) {
+            Section("最近执行记录") {
+                if store.snapshot.records.isEmpty {
+                    Text("尚无同步记录")
+                        .foregroundStyle(.secondary)
+                } else {
                     ForEach(store.snapshot.records.prefix(5)) { record in
                         SyncRecordRow(record: record)
-                        if record.id != store.snapshot.records.prefix(5).last?.id {
-                            Divider()
-                        }
                     }
                 }
             }
-        } label: {
-            Label("最近执行", systemImage: "clock")
+
+            Section("本机文件位置") {
+                if let paths = store.paths {
+                    fileLocationRow(title: "自定义模型源", url: paths.customSource)
+                    fileLocationRow(title: "合并模型目录", url: paths.mergedCatalog)
+                    fileLocationRow(title: "同步记录日志", url: paths.syncLog)
+                    fileLocationRow(title: "应用本机配置", url: store.configurationURL)
+                } else {
+                    LabeledContent("配置文件路径") {
+                        Text(store.configurationURL.path)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("目录概览")
+        .navigationSubtitle(store.snapshot.latestRecord?.appVersion ?? "等待首次同步")
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    Task { await store.refresh() }
+                } label: {
+                    Label("刷新", systemImage: "arrow.clockwise")
+                }
+                .help("重新读取本地模型目录与任务状态")
+                .disabled(store.isRefreshing)
+
+                Button {
+                    Task { await store.syncNow() }
+                } label: {
+                    if store.isSyncing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("立即同步", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .help("立即运行 Codex 模型目录合并同步")
+                .disabled(store.isSyncing || !store.isConfigured)
+            }
         }
     }
 
-    private var filesSection: some View {
-        GroupBox {
-            if let paths = store.paths {
-                HStack {
-                    FileActionButton(
-                        title: "自定义模型源",
-                        icon: "doc.text",
-                        action: { store.reveal(paths.customSource) }
-                    )
-                    FileActionButton(
-                        title: "合并目录",
-                        icon: "square.stack.3d.up",
-                        action: { store.reveal(paths.mergedCatalog) }
-                    )
-                    FileActionButton(
-                        title: "同步日志",
-                        icon: "list.bullet.rectangle",
-                        action: { store.reveal(paths.syncLog) }
-                    )
-                    FileActionButton(
-                        title: "本机配置",
-                        icon: "gearshape",
-                        action: { store.reveal(store.configurationURL) }
-                    )
-                    Spacer()
+    @ViewBuilder
+    private func fileLocationRow(title: String, url: URL) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                Text(url.path)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+
+                Button {
+                    store.reveal(url)
+                } label: {
+                    Image(systemName: "arrow.up.forward.app")
                 }
-            } else {
-                VStack(alignment: .leading, spacing: 5) {
-                    Label("尚未加载本机配置", systemImage: "gearshape.2")
-                    Text(store.configurationURL.path)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.borderless)
+                .help("在访达中显示")
             }
-        } label: {
-            Label("文件位置", systemImage: "folder")
         }
     }
 
@@ -182,70 +139,11 @@ struct OverviewView: View {
 
     private func statusTitle(_ status: String?) -> String {
         switch status {
-        case "updated": "有改动"
-        case "no_change": "无改动"
-        case "busy": "任务正忙"
-        case .none: "未知"
-        default: status ?? "未知"
-        }
-    }
-}
-
-private struct MetricTile: View {
-    let title: String
-    let value: String
-    let icon: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(.tint)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value)
-                    .font(.title3.weight(.semibold))
-                Text(title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(minHeight: 72)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 7))
-        .overlay {
-            RoundedRectangle(cornerRadius: 7)
-                .stroke(.separator.opacity(0.7))
-        }
-    }
-}
-
-private struct InfoLabel: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .lineLimit(1)
-                .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct FileActionButton: View {
-    let title: String
-    let icon: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
+        case "updated": return "有改动"
+        case "no_change": return "无改动"
+        case "busy": return "任务正忙"
+        case .none: return "未知"
+        default: return status ?? "未知"
         }
     }
 }
@@ -254,10 +152,11 @@ struct SyncRecordRow: View {
     let record: SyncRecord
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: record.changed ? "arrow.down.circle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(record.changed ? Color.blue : Color.green)
-                .frame(width: 18)
+        HStack(spacing: 10) {
+            Circle()
+                .fill(record.changed ? Color.accentColor : Color.green)
+                .frame(width: 7, height: 7)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.changed ? "模型目录已更新" : "目录无改动")
                     .fontWeight(.medium)
@@ -265,14 +164,17 @@ struct SyncRecordRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
             Spacer()
+
             VStack(alignment: .trailing, spacing: 2) {
                 Text(record.recordedAt.map(AppFormatters.timestamp.string) ?? "历史记录")
+                    .font(.callout.monospacedDigit())
                 Text("\(record.bundledCount) 官方 + \(record.customCount) 自定义")
-                    .font(.caption)
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 2)
     }
 }

@@ -11,6 +11,7 @@ struct ModelListView: View {
     @State private var searchText = ""
     @State private var selection: CatalogModel.ID?
     @State private var modelToDelete: CatalogModel?
+    @AppStorage("showModelInspector") private var showInspector = true
 
     private var filteredModels: [CatalogModel] {
         guard !searchText.isEmpty else { return models }
@@ -27,35 +28,14 @@ struct ModelListView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.title2.weight(.semibold))
-                    Text(subtitle)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                Spacer()
-                if let model = selectedModel, model.source == .custom {
-                    Button(role: .destructive) {
-                        modelToDelete = model
-                    } label: {
-                        Label("删除模型", systemImage: "trash")
-                    }
-                    .disabled(store.isBusy)
-                }
-                if let addAction {
-                    Button(action: addAction) {
-                        Label("新增模型", systemImage: "plus")
-                    }
-                }
-            }
-            .padding(20)
-
-            Divider()
-
-            HSplitView {
+        Group {
+            if filteredModels.isEmpty {
+                ContentUnavailableView(
+                    searchText.isEmpty ? "暂无模型" : "未找到匹配的模型",
+                    systemImage: "square.stack.3d.up.slash",
+                    description: Text(searchText.isEmpty ? "可点击右上角新增自定义模型或运行同步任务。" : "请尝试更换搜索关键词。")
+                )
+            } else {
                 Table(filteredModels, selection: $selection) {
                     TableColumn("模型") { model in
                         VStack(alignment: .leading, spacing: 2) {
@@ -68,17 +48,21 @@ struct ModelListView: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
-                        .padding(.vertical, 3)
+                        .padding(.vertical, 2)
                     }
-                    .width(min: 210, ideal: 260)
+                    .width(min: 200, ideal: 260)
 
                     TableColumn("来源") { model in
-                        Text(model.source.title)
+                        StatusBadge(
+                            title: model.source.title,
+                            color: model.source == .official ? .secondary : Color.accentColor
+                        )
                     }
-                    .width(min: 90, ideal: 110, max: 130)
+                    .width(min: 80, ideal: 100, max: 120)
 
                     TableColumn("输入") { model in
                         Text(model.modalitiesLabel)
+                            .foregroundStyle(.secondary)
                     }
                     .width(min: 80, ideal: 100, max: 130)
 
@@ -86,13 +70,14 @@ struct ModelListView: View {
                         Text(AppFormatters.tokenCount(model.contextWindow))
                             .monospacedDigit()
                     }
-                    .width(min: 70, ideal: 90, max: 110)
+                    .width(min: 75, ideal: 95, max: 115)
 
                     TableColumn("优先级") { model in
                         Text(model.priority.map(String.init) ?? "—")
                             .monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
-                    .width(min: 60, ideal: 70, max: 85)
+                    .width(min: 55, ideal: 70, max: 85)
                 }
                 .contextMenu(forSelectionType: CatalogModel.ID.self) { identifiers in
                     if identifiers.count == 1,
@@ -106,17 +91,59 @@ struct ModelListView: View {
                         .disabled(store.isBusy)
                     }
                 }
-                .frame(minWidth: 620)
-                .clipped()
-
-                ModelDetailView(store: store, model: selectedModel)
-                    .frame(minWidth: 300, idealWidth: 320, maxWidth: 380)
-                    .clipped()
             }
-            .frame(minWidth: 920)
+        }
+        .inspector(isPresented: $showInspector) {
+            ModelDetailView(store: store, model: selectedModel)
+                .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
         .searchable(text: $searchText, placement: .toolbar, prompt: "搜索模型")
         .navigationTitle(title)
+        .navigationSubtitle(subtitle)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    Task { await store.syncNow() }
+                } label: {
+                    if store.isSyncing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("立即同步", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                    }
+                }
+                .help("立即运行 Codex 模型目录同步")
+                .disabled(store.isSyncing || !store.isConfigured)
+
+                Button {
+                    if let addAction {
+                        addAction()
+                    } else {
+                        store.isPresentingAddModel = true
+                    }
+                } label: {
+                    Label("新增模型", systemImage: "plus")
+                }
+                .help("新增本机自定义模型")
+                .disabled(store.isBusy || !store.isConfigured)
+
+                if let model = selectedModel, model.source == .custom {
+                    Button(role: .destructive) {
+                        modelToDelete = model
+                    } label: {
+                        Label("删除模型", systemImage: "trash")
+                    }
+                    .help("删除当前选中的自定义模型")
+                    .disabled(store.isBusy)
+                }
+
+                Button {
+                    showInspector.toggle()
+                } label: {
+                    Label("检查器", systemImage: "sidebar.trailing")
+                }
+                .help(showInspector ? "隐藏右侧模型检查器" : "显示右侧模型检查器")
+            }
+        }
         .alert(
             "删除自定义模型？",
             isPresented: Binding(
@@ -147,83 +174,91 @@ private struct ModelDetailView: View {
 
     var body: some View {
         if let model {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 5) {
+            Form {
+                Section("基本信息") {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(model.displayName)
-                            .font(.title3.weight(.semibold))
-                            .lineLimit(2)
+                            .font(.headline)
                         Text(model.slug)
-                            .font(.callout.monospaced())
+                            .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
                             .textSelection(.enabled)
+                        if !model.description.isEmpty {
+                            Text(model.description)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 2)
+                                .textSelection(.enabled)
+                        }
                     }
 
-                    StatusBadge(
-                        title: model.source.title,
-                        color: model.source == .official ? .blue : .orange,
-                        systemImage: model.source == .official ? "building.columns" : "slider.horizontal.3"
-                    )
-
-                    Text(model.description.isEmpty ? "没有说明。" : model.description)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-
-                    Divider()
-
-                    DetailRow(title: "输入能力", value: model.modalitiesLabel)
-                    DetailRow(title: "当前上下文", value: AppFormatters.tokenCount(model.contextWindow))
-                    DetailRow(title: "最大上下文", value: AppFormatters.tokenCount(model.maxContextWindow))
-                    DetailRow(title: "上下文来源", value: contextSourceTitle(for: model))
-                    if model.source == .official {
-                        Button("编辑上下文覆盖…") { isEditingContext = true }
-                            .sheet(isPresented: $isEditingContext) {
-                                EditContextOverrideView(store: store, model: model)
-                            }
-                            .disabled(store.isBusy)
+                    LabeledContent("来源") {
+                        StatusBadge(
+                            title: model.source.title,
+                            color: model.source == .official ? .secondary : Color.accentColor
+                        )
                     }
-                    DetailRow(
-                        title: "推理档位",
-                        value: model.reasoning.supportedEfforts.isEmpty
-                            ? "来源未提供" : model.reasoning.supportedEfforts.joined(separator: " / ")
-                    )
-                    DetailRow(
-                        title: "默认推理档位",
-                        value: model.reasoning.defaultEffort.isEmpty ? "来源未提供" : model.reasoning.defaultEffort
-                    )
-                    if model.source == .custom {
-                        Button("编辑推理档位…") { isEditingReasoning = true }
-                            .disabled(store.isBusy)
-                            .sheet(isPresented: $isEditingReasoning) {
-                                EditReasoningView(store: store, model: model)
-                            }
-                    }
-                    DetailRow(title: "优先级", value: model.priority.map(String.init) ?? "未知")
-                    DetailRow(title: "目录可见性", value: model.visibility ?? "未知")
-                    Picker("模型选择器", selection: Binding(
+                    LabeledContent("优先级", value: model.priority.map(String.init) ?? "未知")
+                    Picker("选择器可见性", selection: Binding(
                         get: { store.configuration?.visibilityOverrides?[model.slug]?.rawValue ?? "source" },
                         set: { value in
                             Task { await store.setVisibility(ModelVisibility(rawValue: value), for: model.slug) }
                         }
                     )) {
-                        Text("跟随来源").tag("source")
+                        Text("跟随来源（\(model.visibility ?? "默认")）").tag("source")
                         Text("显示").tag("list")
                         Text("隐藏").tag("hide")
                     }
                     .disabled(store.isBusy)
-                    DetailRow(title: "API 支持", value: model.supportedInAPI ? "是" : "否")
-                    DetailRow(
-                        title: "原始图像 detail",
-                        value: model.supportsOriginalImageDetail ? "支持" : "不支持"
-                    )
                 }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Section("上下文与多模态") {
+                    LabeledContent("输入能力", value: model.modalitiesLabel)
+                    LabeledContent("当前上下文") {
+                        Text(AppFormatters.tokenCount(model.contextWindow))
+                            .monospacedDigit()
+                    }
+                    LabeledContent("最大上下文") {
+                        Text(AppFormatters.tokenCount(model.maxContextWindow))
+                            .monospacedDigit()
+                    }
+                    LabeledContent("上下文来源", value: contextSourceTitle(for: model))
+                    LabeledContent("原始图像 detail", value: model.supportsOriginalImageDetail ? "支持" : "不支持")
+                    LabeledContent("API 支持", value: model.supportedInAPI ? "是" : "否")
+
+                    if model.source == .official {
+                        Button("编辑上下文覆盖…") { isEditingContext = true }
+                            .controlSize(.small)
+                            .sheet(isPresented: $isEditingContext) {
+                                EditContextOverrideView(store: store, model: model)
+                            }
+                            .disabled(store.isBusy)
+                    }
+                }
+
+                Section("推理配置") {
+                    LabeledContent(
+                        "支持档位",
+                        value: model.reasoning.supportedEfforts.isEmpty
+                            ? "未提供" : model.reasoning.supportedEfforts.joined(separator: " / ")
+                    )
+                    LabeledContent(
+                        "默认档位",
+                        value: model.reasoning.defaultEffort.isEmpty ? "未提供" : model.reasoning.defaultEffort
+                    )
+                    if model.source == .custom {
+                        Button("编辑推理档位…") { isEditingReasoning = true }
+                            .controlSize(.small)
+                            .disabled(store.isBusy)
+                            .sheet(isPresented: $isEditingReasoning) {
+                                EditReasoningView(store: store, model: model)
+                            }
+                    }
+                }
             }
+            .formStyle(.grouped)
         } else {
-            ContentUnavailableView("没有模型", systemImage: "square.stack.3d.up.slash")
+            ContentUnavailableView("未选择模型", systemImage: "square.stack.3d.up")
         }
     }
 
@@ -233,26 +268,9 @@ private struct ModelDetailView: View {
             return model.contextSourceTitle
         }
         switch (override.contextWindow != nil, override.maxContextWindow != nil) {
-        case (true, true): return "当前、最大上下文使用本机值"
-        case (true, false): return "当前上下文使用本机值；最大值跟随官方"
-        default: return "最大上下文使用本机值；当前值跟随官方"
+        case (true, true): return "本机覆盖（当前与最大）"
+        case (true, false): return "本机覆盖当前值"
+        default: return "本机覆盖最大值"
         }
-    }
-}
-
-struct DetailRow: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .lineLimit(2)
-                .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

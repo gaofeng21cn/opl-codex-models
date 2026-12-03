@@ -93,7 +93,7 @@ struct CompanionMenuBarView: View {
                 title: "本机 Agent 分发",
                 systemImage: "bolt.horizontal.circle",
                 summary: "\(gatewayStore.gatewayActiveAgentCount)/\(gatewayStore.installedAgentCount) 已启用",
-                statusColor: gatewayStore.gatewayActiveAgentCount > 0 ? .blue : .secondary,
+                statusColor: gatewayStore.gatewayActiveAgentCount > 0 ? .green : .secondary,
                 isExpanded: $isAgentsExpanded
             ) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -141,14 +141,25 @@ struct CompanionMenuBarView: View {
             ) {
                 HStack(spacing: 8) {
                     Button("Codex 目录") {
-                        onOpenDestination(.codexCatalog)
+                        onOpenDestination(.codexAllModels)
                     }
                     .controlSize(.small)
 
-                    Button("日志与设置") {
-                        onOpenDestination(.logsAndSettings)
+                    Button("运行日志") {
+                        onOpenDestination(.gatewayLogs)
                     }
                     .controlSize(.small)
+                }
+            } moreMenu: {
+                Button("目录概览") {
+                    onOpenDestination(.codexOverview)
+                }
+                Button("目录同步日志") {
+                    onOpenDestination(.codexSyncLogs)
+                }
+                Divider()
+                SettingsLink {
+                    Text("设置…")
                 }
             }
         }

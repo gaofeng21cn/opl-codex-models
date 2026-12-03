@@ -168,6 +168,7 @@ struct LegacyXCTestRegressionBridge {
         try suite.testCanStartSparkleValidatesAppBundleAndInfoPlistContract()
         suite.testMonotonicBuildNumberNeverRegressesOnDoubleDigitMinorOrPatch()
         try suite.testAppUpdaterFormatsVersionAndInvokesCheckAction()
+        suite.testSidebarDestinationFlattenedGroupsAndLegacyMigration()
     }
 
     @Test func catalogCommandSuite() throws {
