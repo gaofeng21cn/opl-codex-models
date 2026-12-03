@@ -243,11 +243,11 @@ public enum GatewayGroupCatalog {
         case "deepseek":
             return [.deepSeekHarness, .crommaCode]
         case "codex":
-            return [.codex, .crommaCode]
+            return [.codex]
         case "claude":
-            return [.claudeCode, .crommaCode]
+            return [.claudeCode]
         default:
-            return [.crommaCode]
+            return []
         }
     }
 }

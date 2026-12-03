@@ -121,7 +121,12 @@ struct GatewayCLISubcommandsAndDynamicSyncTests {
             let rawText = String(decoding: out, as: UTF8.self)
             #expect(!rawText.contains("001122334455"))
             #expect(!rawText.contains("cli-stdin-password"))
-            return try #require(try JSONSerialization.jsonObject(with: out) as? [String: Any])
+            let parsed = try JSONSerialization.jsonObject(with: out)
+            guard let dict = parsed as? [String: Any] else {
+                Issue.record("Expected JSON dictionary from CLI")
+                throw CatalogCommandError.invalidArguments("Expected JSON dictionary")
+            }
+            return dict
         }
 
         // 1. `gateway login` via `--password-stdin`
@@ -180,6 +185,26 @@ struct GatewayCLISubcommandsAndDynamicSyncTests {
             encoding: .utf8
         )
         #expect(wrapperText.contains("\"gemini-4.5-pro\""))
+
+        let crommaProviders = try #require(
+            JSONSerialization.jsonObject(
+                with: Data(contentsOf: home.appendingPathComponent(".crommacode/agents/providers.json"))
+            ) as? [String: Any]
+        )
+        let crommaInstances = try #require(crommaProviders["instances"] as? [[String: Any]])
+        #expect(crommaInstances.contains { ($0["id"] as? String) == "antigravity-opl-gateway" && ($0["kind"] as? String) == "vendor" })
+
+        let crommaModelProviders = try #require(
+            JSONSerialization.jsonObject(
+                with: Data(contentsOf: home.appendingPathComponent(".crommacode/model-providers.json"))
+            ) as? [String: Any]
+        )
+        #expect(crommaModelProviders["version"] as? Int == 1)
+        let crommaAccounts = try #require(crommaModelProviders["accounts"] as? [[String: Any]])
+        #expect(crommaAccounts.contains { ($0["id"] as? String) == "opl-gateway-deepseek" })
+        #expect(FileManager.default.fileExists(
+            atPath: home.appendingPathComponent(".crommacode/keys/account.opl-gateway-deepseek.dsh.key").path
+        ))
 
         let statusCleared = try runJSON(["gateway", "status"])
         #expect((statusCleared["pending_model_changes"] as? [Any])?.isEmpty == true)

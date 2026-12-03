@@ -37,11 +37,11 @@ macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查
 
 1. **OPL Gateway**：支持账密登录与注销（密码仅用于换取会话令牌存入 macOS 钥匙串，绝不落盘明文密码），展示账户余额、今日与累计 Token/费用消耗；按主机名自动识别、认领或新建协议分组独立密钥（`DeepSeek`、`Codex`、`Claude`、`Gemini`、`Grok`、`AWS` 等），并按组请求 `GET /v1/models` 或 `GET /v1beta/models` 探测真实开放模型列表（离线自动 Fail-Open 保留上次缓存）。
 2. **Agent 配置分发**：内置 5 张目标 Agent 卡片，支持安装状态检测、当前网关/官方订阅态识别、独立开关切换、脱敏 Diff 预览、写前自动备份 + 原子替换（敏感文件强制 `0600`）、单端/全量连通性体检（含延迟毫秒数与 ACP 模型收敛自检）以及一键还原最近备份：
-   - **Codex CLI**：基于 `TOMLKit` 无损读写 `~/.codex/config.toml` 的 `[model_providers.gflab]` 并联动同步 Codex 分组模型，完整保留官方 ChatGPT 登录态（`auth.json` / Keychain）与其余配置段。
+   - **Codex CLI**：基于 `TOMLKit` 无损读写 `~/.codex/config.toml` 的 `[model_providers.gflab]`（含 `requires_openai_auth = true` 与 Codex 分组密钥），完整保留官方 ChatGPT 登录态（`auth.json` / Keychain）与其余配置段；`custom-models.json` 与 `models.json` 继续由「Codex 模型目录」独立维护。
    - **Claude Code**：幂等维护 `~/.claude/settings.json` 中的 `env.ANTHROPIC_BASE_URL` 与 `env.ANTHROPIC_AUTH_TOKEN`，支持一键暂停切回 Claude 官方订阅并保留 `permissions`、`hooks`、`mcpServers` 等全部未知字段。
-   - **DeepSeek Harness**：无损维护 `~/.dsh/.credentials.yaml`（`0600`，`version: 1`，`refs.DEEPSEEK_API_KEY`）及已存在或标准 profile 的 `cordis.patch.yml`（`@deepseek-ai/dsh-llm-deepseek-api-key`、`systemPromptUpdate: in-history`），保留官方账号授权记录与原有插件配置。
-   - **CrommaCode**：在 `~/.crommacode/model-providers.json` 维护 `OPL Gateway` 节点，在 `~/.crommacode/agents/providers.json` 维护独立 `antigravity-opl-gateway` 实例（绝不覆盖原生 Google 订阅实例），生成无尾部换行的 `0600` `.key` 文件及 `0755` `agy-opl-gateway` 包装层。
-   - **Antigravity (`agy`)**：复用 Gemini 分组密钥与 `~/.crommacode/bin/agy-opl-gateway` 包装脚本（注入 `GOOGLE_GEMINI_BASE_URL`、清理冲突 GCP/Vertex 环境变量，并在 ACP `session/new` / `session/load` 握手时自动收敛过滤为 Gateway Gemini 分组实时开放的模型白名单如 `gemini-4-neon`）。
+   - **DeepSeek Harness**：无损维护 `~/.dsh/.credentials.yaml`（`0600`，`version: 1`，`refs.DEEPSEEK_API_KEY`）及已存在或标准 profile 的 `cordis.patch.yml`（`@deepseek-ai/dsh-llm-deepseek-api-key`、`reasoningEffort: high`、`contextWindow: 1048576`、`retryPolicy`、`systemPromptUpdate: in-history`），保留官方账号授权记录且不向 `desktop` 额外注入 `agent-default-model`。
+   - **CrommaCode**：按真实 `accounts[]`（`version: 1`）与 `instances[]` 结构分别维护 `opl-gateway-deepseek`（配 `account.opl-gateway-deepseek.dsh.key`）和独立 `antigravity-opl-gateway` 实例（绝不覆盖原生 Google 订阅实例），生成无尾部换行的 `0600` `.key` 文件及 `0755` `agy-opl-gateway` 包装层。
+   - **Antigravity (`agy`)**：复用 Gemini 分组密钥与 `~/.crommacode/bin/agy-opl-gateway` 包装脚本（注入 `GOOGLE_GEMINI_BASE_URL`、清理 `GOOGLE_API_KEY` 与冲突 GCP/Vertex 环境变量，并在 ACP 握手双向拦截下发 `session/set_config_option` 收敛过滤为 Gateway Gemini 分组实时开放的模型白名单如 `gemini-4-neon`）。
 3. **Codex 模型目录**：100% 保留原有官方模型在线刷新/内置回退、自定义模型增删、推理档位编辑、官方模型上下文窗口覆盖（`modelOverrides`）与模型选择器可见性管理。
 4. **同步日志与设置**：集中查看自动脱敏的网关与 Agent 分发操作日志、Codex 目录同步记录、LaunchAgent 状态、路径配置、实验性上下文管理开关与 Sparkle 2 应用更新。
 

@@ -57,11 +57,13 @@ struct CompanionMenuBarView: View {
                     .font(.caption)
 
                     if let balance = gatewayStore.state.account?.profile.balanceAmount {
+                        let currency = gatewayStore.state.account?.profile.balanceCurrency ?? "USD"
+                        let symbol = currency.uppercased() == "CNY" ? "¥" : "$"
                         HStack {
                             Text("余额")
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text(String(format: "$%.2f", balance))
+                            Text(String(format: "%@%.2f", symbol, balance))
                                 .monospacedDigit()
                         }
                         .font(.caption)

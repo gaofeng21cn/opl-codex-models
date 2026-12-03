@@ -71,7 +71,7 @@ private struct GatewayDiagnosticLogsView: View {
         if entries.isEmpty {
             ContentUnavailableView(
                 "尚无网关与分发记录",
-                systemImage: "doc.text.Below.ecg",
+                systemImage: "doc.text.below.ecg",
                 description: Text("执行登录、模型探测、Agent 配置分发或回滚后，脱敏操作记录将显示在此处。")
             )
         } else {

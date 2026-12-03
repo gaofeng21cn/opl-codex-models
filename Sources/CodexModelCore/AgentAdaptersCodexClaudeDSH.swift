@@ -65,11 +65,11 @@ public struct CodexAdapter: AgentTargetAdapter {
             )
         }
 
-        let writes = try buildPlannedWrites(context: context, enabled: enabled, apiKey: apiKey, models: models)
+        let writes = try buildPlannedWrites(context: context, enabled: enabled, apiKey: apiKey)
         let engine = AtomicFileBackupEngine(backupRootDirectory: context.environmentPaths.backupRootDirectory)
         let preview = engine.previewChanges(for: writes)
 
-        var notes = ["保留官方 ChatGPT 登录态（auth.json / Keychain 不受影响）"]
+        var notes = ["保留官方 ChatGPT 登录态（auth.json / Keychain 不受影响）；custom-models.json 与 models.json 继续由「Codex 模型目录」独立维护"]
         if !enabled {
             notes.append("暂停网关路由，顶层 model_provider 切回官方默认")
         }
@@ -97,8 +97,7 @@ public struct CodexAdapter: AgentTargetAdapter {
                 message: "缺少 Codex 分组 API Key，无法写入 [model_providers.gflab]"
             )
         }
-        let models = context.gatewayState.effectiveModels(forGroupSlug: "codex")
-        let writes = try buildPlannedWrites(context: context, enabled: enabled, apiKey: apiKey, models: models)
+        let writes = try buildPlannedWrites(context: context, enabled: enabled, apiKey: apiKey)
         let engine = AtomicFileBackupEngine(backupRootDirectory: context.environmentPaths.backupRootDirectory)
         let outcome = try engine.applyAtomically(
             targetID: targetID,
@@ -106,28 +105,11 @@ public struct CodexAdapter: AgentTargetAdapter {
             faultInjector: context.faultInjector
         )
 
-        // If a valid Codex runtime is configured, run CatalogSyncService to refresh merged models.json.
-        if let runtime = environmentPaths.codexRuntime,
-           FileManager.default.isExecutableFile(atPath: runtime.path) {
-            let syncPaths = CatalogPaths(
-                codexRuntime: runtime,
-                codexHome: environmentPaths.codexHome,
-                customSource: environmentPaths.codexCustomSource,
-                mergedCatalog: environmentPaths.codexMergedCatalog,
-                syncLog: environmentPaths.backupRootDirectory.appendingPathComponent("codex-sync.jsonl"),
-                errorLog: environmentPaths.backupRootDirectory.appendingPathComponent("codex-sync.error.log"),
-                launchAgentPlist: environmentPaths.backupRootDirectory.appendingPathComponent("noop.plist"),
-                launchAgentLabel: "com.onepersonlab.codex-model-manager.sync",
-                backupDirectory: environmentPaths.backupRootDirectory.appendingPathComponent("codex-catalog", isDirectory: true)
-            )
-            _ = try? CatalogSyncService(paths: syncPaths).sync()
-        }
-
         if outcome.writtenPaths.isEmpty {
             return AgentApplyResult(
                 targetID: targetID,
                 status: "no_change",
-                message: "Codex 配置已是最新状态"
+                message: "Codex config.toml 已是最新状态"
             )
         }
         return AgentApplyResult(
@@ -137,7 +119,7 @@ public struct CodexAdapter: AgentTargetAdapter {
             backupDirectoryPath: outcome.backupDir?.path,
             writtenFiles: outcome.writtenPaths,
             message: enabled
-                ? "已更新 Codex [model_providers.gflab] 与分组模型目录（保留官方登录态）"
+                ? "已更新 ~/.codex/config.toml 中的 [model_providers.gflab]（保留官方登录态，custom-models.json 与 models.json 继续由 Codex 模型目录维护）"
                 : "已暂停 Codex 网关路由并切回官方订阅模式"
         )
     }
@@ -241,10 +223,8 @@ public struct CodexAdapter: AgentTargetAdapter {
     private func buildPlannedWrites(
         context: AgentDistributionContext,
         enabled: Bool,
-        apiKey: String?,
-        models: [String]
+        apiKey: String?
     ) throws -> [PlannedFileWrite] {
-        var writes: [PlannedFileWrite] = []
         let inferenceV1 = "\(context.gatewayState.inferenceOrigin)/v1"
         let originalTOML = FileManager.default.fileExists(atPath: configTOMLURL.path)
             ? try String(contentsOf: configTOMLURL, encoding: .utf8)
@@ -258,30 +238,16 @@ public struct CodexAdapter: AgentTargetAdapter {
             mergedCatalogPath: environmentPaths.codexMergedCatalog.path
         )
         let masked = GatewayRedaction.maskSecret(apiKey)
-        writes.append(PlannedFileWrite(
-            targetURL: configTOMLURL,
-            data: Data(updatedTOML.utf8),
-            permissions: 0o600,
-            summary: enabled
-                ? "设置 model_provider = \"gflab\"，维护 [model_providers.gflab] (base_url=\(inferenceV1), key=\(masked))"
-                : "暂停顶层 model_provider = \"gflab\"，切回官方订阅路由"
-        ))
-
-        if enabled, !models.isEmpty {
-            let updatedCustomData = try Self.syncGatewayModelsIntoCustomSource(
-                existingCustomSourceURL: environmentPaths.codexCustomSource,
-                existingMergedCatalogURL: environmentPaths.codexMergedCatalog,
-                gatewayModels: models
-            )
-            writes.append(PlannedFileWrite(
-                targetURL: environmentPaths.codexCustomSource,
-                data: updatedCustomData,
+        return [
+            PlannedFileWrite(
+                targetURL: configTOMLURL,
+                data: Data(updatedTOML.utf8),
                 permissions: 0o600,
-                summary: "同步 Codex 分组可用模型（\(models.joined(separator: ", "))）至自定义模型源（保留手写自定义模型）"
-            ))
-        }
-
-        return writes
+                summary: enabled
+                    ? "设置 model_provider = \"gflab\"，维护 [model_providers.gflab] (base_url=\(inferenceV1), key=\(masked))"
+                    : "暂停顶层 model_provider = \"gflab\"，切回官方订阅路由"
+            )
+        ]
     }
 
     /// Validates existing TOML with `TOMLKit`, preserves all comments/tables (`[profiles.*]`, `[features.*]`, etc.),
@@ -427,6 +393,7 @@ public struct CodexAdapter: AgentTargetAdapter {
             if let resolvedKey, !resolvedKey.isEmpty {
                 updatedTables.append("experimental_bearer_token = \"\(tomlEscape(resolvedKey))\"")
             }
+            updatedTables.append("requires_openai_auth = true")
         }
 
         lines = topLevel + updatedTables
@@ -444,99 +411,6 @@ public struct CodexAdapter: AgentTargetAdapter {
             }
         }
         return rendered
-    }
-
-    static func syncGatewayModelsIntoCustomSource(
-        existingCustomSourceURL: URL,
-        existingMergedCatalogURL: URL,
-        gatewayModels: [String]
-    ) throws -> Data {
-        var root: [String: Any]
-        if FileManager.default.fileExists(atPath: existingCustomSourceURL.path),
-           let data = try? Data(contentsOf: existingCustomSourceURL),
-           let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            root = parsed
-        } else {
-            root = [
-                "schema": "codex_model_manager_custom_models.v1",
-                "models": []
-            ]
-        }
-
-        var officialSlugs = Set<String>()
-        if FileManager.default.fileExists(atPath: existingMergedCatalogURL.path),
-           let catData = try? Data(contentsOf: existingMergedCatalogURL),
-           let catRoot = try? JSONSerialization.jsonObject(with: catData) as? [String: Any],
-           let catModels = catRoot["models"] as? [[String: Any]] {
-            let existingCustomSlugs = Set(((root["models"] as? [[String: Any]]) ?? []).compactMap { $0["slug"] as? String })
-            for item in catModels {
-                if let slug = item["slug"] as? String, !existingCustomSlugs.contains(slug) {
-                    officialSlugs.insert(slug)
-                }
-            }
-        }
-
-        let currentModels = (root["models"] as? [[String: Any]]) ?? []
-        // Keep all user-managed models untouched; rebuild OPL-Gateway-managed models cleanly.
-        var preservedUserModels: [[String: Any]] = []
-        var existingGatewayBySlug: [String: [String: Any]] = [:]
-        for item in currentModels {
-            guard let slug = item["slug"] as? String else { continue }
-            if item["managed_by"] as? String == "opl-gateway-companion" {
-                existingGatewayBySlug[slug] = item
-            } else {
-                preservedUserModels.append(item)
-            }
-        }
-
-        let userSlugSet = Set(preservedUserModels.compactMap { $0["slug"] as? String })
-        var basePriority = preservedUserModels.compactMap { ($0["priority"] as? NSNumber)?.intValue }.max() ?? 1000
-
-        var syncedGatewayModels: [[String: Any]] = []
-        for rawID in gatewayModels {
-            let slug = rawID.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !slug.isEmpty,
-                  CustomModelEditor.isValidSlug(slug),
-                  !userSlugSet.contains(slug),
-                  !officialSlugs.contains(slug) else {
-                continue
-            }
-            basePriority += 1
-            if var existing = existingGatewayBySlug[slug] {
-                existing["priority"] = basePriority
-                syncedGatewayModels.append(existing)
-            } else {
-                syncedGatewayModels.append([
-                    "slug": slug,
-                    "display_name": Self.humanizeModelID(slug),
-                    "description": "Provisioned from OPL Gateway Codex protocol group",
-                    "visibility": "list",
-                    "priority": basePriority,
-                    "wire_api": "responses",
-                    "context_window": 400_000,
-                    "max_context_window": 400_000,
-                    "input_modalities": ["text", "image"],
-                    "supports_image_detail_original": true,
-                    "supports_reasoning_summaries": true,
-                    "supports_parallel_tool_calls": true,
-                    "supported_in_api": true,
-                    "default_reasoning_level": "high",
-                    "supported_reasoning_levels": [
-                        ["effort": "low", "description": "Low reasoning effort"],
-                        ["effort": "medium", "description": "Medium reasoning effort"],
-                        ["effort": "high", "description": "High reasoning effort"],
-                        ["effort": "xhigh", "description": "Extra-high reasoning effort"]
-                    ],
-                    "managed_by": "opl-gateway-companion"
-                ])
-            }
-        }
-
-        root["models"] = preservedUserModels + syncedGatewayModels
-        return try JSONSerialization.data(
-            withJSONObject: root,
-            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        ) + Data([0x0A])
     }
 
     private static func tomlEscape(_ value: String) -> String {
@@ -1051,7 +925,7 @@ public struct DeepSeekHarnessAdapter: AgentTargetAdapter {
         let anyGatewayPatch = Self.standardProfiles.contains { profile in
             let url = profilesRootURL.appendingPathComponent(profile).appendingPathComponent("cordis.patch.yml")
             guard let text = try? String(contentsOf: url, encoding: .utf8) else { return false }
-            return text.contains("@deepseek-ai/dsh-llm-deepseek-api-key") && text.contains("gateway.medopl.com")
+            return text.contains("@deepseek-ai/dsh-llm-deepseek-api-key") && text.contains("baseURL:")
         }
         if hasRef && anyGatewayPatch {
             return .gatewayActive
@@ -1114,7 +988,8 @@ public struct DeepSeekHarnessAdapter: AgentTargetAdapter {
                 original: originalPatch,
                 enabled: enabled,
                 baseURL: baseURL,
-                models: models
+                models: models,
+                profileName: profileDir.lastPathComponent
             )
             writes.append(PlannedFileWrite(
                 targetURL: patchURL,
@@ -1231,13 +1106,15 @@ public struct DeepSeekHarnessAdapter: AgentTargetAdapter {
         original: String,
         enabled: Bool,
         baseURL: String,
-        models: [String]
+        models: [String],
+        profileName: String = "web"
     ) -> String {
         let effectiveModels = models.isEmpty ? ["deepseek-flash"] : models
         let primaryModel = effectiveModels.contains("deepseek-flash") ? "deepseek-flash" : effectiveModels[0]
 
         let managedIDs: Set<String> = ["llm-deepseek", "agent-default-model"]
         let blocks = splitTopLevelSequenceBlocks(yaml: original)
+        let hadDefaultModelBlock = blocks.contains { extractTopLevelItemID(from: $0) == "agent-default-model" }
 
         var preservedBlocks: [String] = []
         for block in blocks {
@@ -1258,9 +1135,25 @@ public struct DeepSeekHarnessAdapter: AgentTargetAdapter {
                     : CodexAdapter.humanizeModelID(modelID)
                 modelLines.append("      - id: \(yamlScalar(modelID))")
                 modelLines.append("        name: \(yamlScalar(displayName))")
-                modelLines.append("        inputModalities: [text, image]")
+                modelLines.append("        contextWindow: 1048576")
+                modelLines.append("        inputModalities:")
+                modelLines.append("          - text")
+                modelLines.append("          - image")
                 modelLines.append("        systemPromptUpdate: in-history")
             }
+
+            let retryPolicyLines = [
+                "    retryPolicy:",
+                "      mode: normal",
+                "      retryableCodes:",
+                "        - EMPTY_RESPONSE",
+                "        - RATE_LIMIT",
+                "        - SERVER",
+                "        - TIMEOUT",
+                "        - TRANSPORT",
+                "        - MALFORMED_RESPONSE",
+                "        - STREAM_CLOSED"
+            ]
 
             let llmBlock = ([
                 "- id: llm-deepseek",
@@ -1268,19 +1161,22 @@ public struct DeepSeekHarnessAdapter: AgentTargetAdapter {
                 "  config:",
                 "    apiKeyEnv: DEEPSEEK_API_KEY",
                 "    baseURL: \(yamlScalar(baseURL))",
+                "    reasoningEffort: high",
                 "    models:"
-            ] + modelLines).joined(separator: "\n")
-
-            let defaultModelBlock = [
-                "- id: agent-default-model",
-                "  name: '@deepseek-ai/dsh-agent-default-model'",
-                "  config:",
-                "    provider: deepseek-official",
-                "    model: \(yamlScalar(primaryModel))"
-            ].joined(separator: "\n")
+            ] + modelLines + retryPolicyLines).joined(separator: "\n")
 
             preservedBlocks.append(llmBlock)
-            preservedBlocks.append(defaultModelBlock)
+
+            if profileName != "desktop" || hadDefaultModelBlock {
+                let defaultModelBlock = [
+                    "- id: agent-default-model",
+                    "  name: '@deepseek-ai/dsh-agent-default-model'",
+                    "  config:",
+                    "    provider: deepseek-official",
+                    "    model: \(yamlScalar(primaryModel))"
+                ].joined(separator: "\n")
+                preservedBlocks.append(defaultModelBlock)
+            }
         }
 
         if preservedBlocks.isEmpty {
