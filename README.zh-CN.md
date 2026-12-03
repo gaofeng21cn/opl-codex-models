@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="./Resources/AppIcon.png" alt="OPL Gateway Companion" width="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-gateway-companion-logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-gateway-companion-logo.png" />
+    <img src="assets/branding/opl-gateway-companion-logo.png" alt="OPL Gateway Companion" width="128" />
+  </picture>
 </p>
 
 <h1 align="center">OPL Gateway Companion</h1>
