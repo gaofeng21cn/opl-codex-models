@@ -1,7 +1,13 @@
-# Codex Models Repository Guide
+# OPL Gateway Companion Repository Guide
 
-This repository owns the native macOS SwiftUI app (`CodexModelManager.app`) and
-companion CLI (`CodexModelSync`), plus the Windows Python/tkinter port.
+This repository owns the native macOS SwiftUI app (`CodexModelManager.app`,
+branded as **OPL Gateway Companion**, evolving from Codex Models) and companion
+CLI (`CodexModelSync`), plus the Windows Python/tkinter port.
+
+See [docs/architecture-opl-gateway-companion.md](./docs/architecture-opl-gateway-companion.md)
+for the target architecture governing OPL Gateway credential management,
+protocol-group API key provisioning, and atomic multi-agent configuration
+distribution.
 
 ## Runtime Contract
 
@@ -12,9 +18,13 @@ companion CLI (`CodexModelSync`), plus the Windows Python/tkinter port.
 - Refactoring or distribution-simplification tasks must never remove Sparkle 2
   in-app updates or replace native update controls with CLI upgrade hints.
 - Use the shared OPL macOS Sparkle release workflow
-  (`gaofeng21cn/one-person-lab/.github/workflows/reusable-macos-sparkle-release.yml`)
+  (`gaofeng21cn/opl-release/.github/workflows/reusable-macos-sparkle-release.yml`)
   for Developer ID signing, app/DMG notarization, signed `appcast.xml`
   generation, and artifact verification.
+- Keep `CFBundleIdentifier` (`com.onepersonlab.codex-model-manager`), executable
+  (`CodexModelManager`), helper (`CodexModelSync`), and LaunchAgent label
+  (`com.onepersonlab.codex-model-manager.sync`) stable across the product rename
+  so existing installations upgrade in place without losing configuration.
 - Keep `CFBundleVersion` strictly monotonic (`major*10000 + minor*100 + patch`).
 
 ## GitHub Text Policy

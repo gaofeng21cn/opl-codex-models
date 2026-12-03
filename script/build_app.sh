@@ -123,8 +123,8 @@ create_icon_size 1024 icon_512x512@2x.png
 
 /usr/bin/plutil -create xml1 "$plist_path"
 /usr/bin/plutil -insert CFBundleDevelopmentRegion -string "zh_CN" "$plist_path"
-# Preserve the filesystem name; localized metadata supplies the visible product name.
-/usr/bin/plutil -insert CFBundleDisplayName -string "CodexModelManager" "$plist_path"
+# Preserve the executable and bundle identifiers; localized metadata and CFBundleDisplayName supply the visible product name.
+/usr/bin/plutil -insert CFBundleDisplayName -string "OPL Gateway Companion" "$plist_path"
 /usr/bin/plutil -insert CFBundleExecutable -string "CodexModelManager" "$plist_path"
 /usr/bin/plutil -insert CFBundleIconFile -string "AppIcon" "$plist_path"
 /usr/bin/plutil -insert CFBundleIdentifier -string "com.onepersonlab.codex-model-manager" "$plist_path"
@@ -137,7 +137,7 @@ create_icon_size 1024 icon_512x512@2x.png
 /usr/bin/plutil -insert NSHighResolutionCapable -bool true "$plist_path"
 /usr/bin/plutil -insert SUAutomaticallyUpdate -bool false "$plist_path"
 /usr/bin/plutil -insert SUEnableAutomaticChecks -bool true "$plist_path"
-/usr/bin/plutil -insert SUFeedURL -string "https://github.com/gaofeng21cn/opl-codex-models/releases/latest/download/appcast.xml" "$plist_path"
+/usr/bin/plutil -insert SUFeedURL -string "https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml" "$plist_path"
 /usr/bin/plutil -insert SUPublicEDKey -string "SR+6mkq8nrhuOn5fydmkWDw/DYPXHXOZkCeSqAYNw0o=" "$plist_path"
 /usr/bin/plutil -insert SUScheduledCheckInterval -integer 21600 "$plist_path"
 
@@ -149,7 +149,7 @@ if [[ -n "${OPL_MACOS_SPARKLE_SCRIPTS_DIR:-}" && -x "$shared_embed_script" ]]; t
         --app "$output_path"
         --signing-identity "$signing_identity"
         --artifacts-dir "$project_root/.build/artifacts"
-        --expected-feed-url "https://github.com/gaofeng21cn/opl-codex-models/releases/latest/download/appcast.xml"
+        --expected-feed-url "https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml"
     )
     if (( universal )); then
         embed_args+=(--archs "arm64 x86_64")

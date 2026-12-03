@@ -9,7 +9,7 @@ enum AppUpdateConfiguration {
     static let automaticChecksKey = OPLUpdateConfiguration.automaticChecksKey
     static let scheduledCheckIntervalKey = OPLUpdateConfiguration.scheduledCheckIntervalKey
     static let canonicalFeedURL =
-        "https://github.com/gaofeng21cn/opl-codex-models/releases/latest/download/appcast.xml"
+        "https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml"
     static let canonicalPublicEDKey = "SR+6mkq8nrhuOn5fydmkWDw/DYPXHXOZkCeSqAYNw0o="
     static let scheduledCheckIntervalSeconds = 6 * 60 * 60
 

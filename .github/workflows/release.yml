@@ -1,4 +1,4 @@
-name: Release Codex Models
+name: Release OPL Gateway Companion
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: codex-models-release
+  group: opl-gateway-companion-release
   cancel-in-progress: false
 
 jobs:
@@ -49,17 +49,17 @@ jobs:
     uses: gaofeng21cn/opl-release/.github/workflows/reusable-macos-sparkle-release.yml@v1
     secrets: inherit
     with:
-      subject_id: opl-codex-models
+      subject_id: opl-gateway-companion
       lane: stable
       release_tag: ${{ github.ref_name }}
       app_name: CodexModelManager.app
       dmg_name: Codex-Models.dmg
-      volume_name: Codex Models
+      volume_name: OPL Gateway Companion
       bundle_id: com.onepersonlab.codex-model-manager
-      display_name: CodexModelManager
+      display_name: OPL Gateway Companion
       expected_team_id: SVVC4TA784
       signing_identity: "Developer ID Application: FENG GAO (SVVC4TA784)"
-      expected_feed_url: "https://github.com/gaofeng21cn/opl-codex-models/releases/latest/download/appcast.xml"
+      expected_feed_url: "https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml"
       verify_binaries: "Contents/MacOS/CodexModelManager,Contents/Helpers/CodexModelSync"
       preflight_command: "swift test && ./script/verify_sparkle_contract.sh"
       build_app_command: './script/build_app.sh --configuration release --output dist/CodexModelManager.app --identity "$OPL_SIGNING_IDENTITY" --version "${RELEASE_TAG#v}" --universal'
@@ -97,12 +97,12 @@ jobs:
               --dir dist
           else
             (cd dist && sha256sum --check Codex-Models.dmg.sha256)
-            printf 'Codex Models %s\n\nSigned and notarized universal macOS App with Sparkle 2 in-app automatic updates alongside Homebrew Cask. Source: %s.\n' \
+            printf 'OPL Gateway Companion %s\n\nSigned and notarized universal macOS App with Sparkle 2 in-app automatic updates alongside Homebrew Cask. Source: %s.\n' \
               "${RELEASE_TAG#v}" "$SOURCE_SHA" > "$RUNNER_TEMP/release-notes.md"
             gh release create "$RELEASE_TAG" \
               --repo "$REPOSITORY" \
               --verify-tag \
-              --title "Codex Models ${RELEASE_TAG#v}" \
+              --title "OPL Gateway Companion ${RELEASE_TAG#v}" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               dist/Codex-Models.dmg \
               dist/Codex-Models.dmg.sha256 \
@@ -164,7 +164,7 @@ jobs:
       contents: read
     uses: gaofeng21cn/opl-release/.github/workflows/reusable-emit-receipt.yml@v1
     with:
-      subject_id: opl-codex-models
+      subject_id: opl-gateway-companion
       lane: stable
       stage: ${{ needs.publish.result == 'success' && 'verified' || 'blocked' }}
       version: ${{ needs.preflight.outputs.version }}
@@ -173,4 +173,4 @@ jobs:
       published_version: ${{ needs.publish.result == 'success' && needs.preflight.outputs.version || '' }}
       published_tag: ${{ needs.publish.result == 'success' && github.ref_name || '' }}
       blocker_code: ${{ needs.publish.result != 'success' && 'release_publish_failed' || '' }}
-      blocker_message: ${{ needs.publish.result != 'success' && 'Codex Models release publish job did not succeed' || '' }}
+      blocker_message: ${{ needs.publish.result != 'success' && 'OPL Gateway Companion release publish job did not succeed' || '' }}

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./Resources/AppIcon.png" alt="Codex Models" width="128">
+  <img src="./Resources/AppIcon.png" alt="OPL Gateway Companion" width="128">
 </p>
 
-<h1 align="center">Codex Models</h1>
+<h1 align="center">OPL Gateway Companion</h1>
 
-<p align="center">在 macOS 上查看、同步和维护 Codex 官方模型与自定义模型。</p>
+<p align="center">面向 macOS 的 OPL Gateway 桌面伴侣：统一管理多协议 API Key、Codex 模型目录与本机多 Agent 配置（演进自 Codex Models）。</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-32CD32?style=flat-square&logo=apache&logoColor=white" alt="Apache License 2.0">
@@ -15,20 +15,23 @@
   <a href="./README.md">English</a> | <strong>中文</strong>
 </p>
 
+> [!NOTE]
+> **产品演进说明（`v0.4.x` → `v0.5.0`）**：原 **Codex Models** 已正式更名为 **OPL Gateway Companion（OPL 网关助手）**。当前 `v0.4.x` 版本继续提供完整的 Codex 官方与自定义模型目录管理能力，并正按 [架构演进设计文档](./docs/architecture-opl-gateway-companion.md) 整合 OPL Gateway 登录、多协议分组 API Key 托管与本机多 Agent（Codex、Claude Code、DeepSeek Harness、CrommaCode、AGY）一键配置分发能力。
+
 ## 安装
 
 推荐使用 Homebrew：
 
 ```bash
 brew tap gaofeng21cn/one-person-lab
-brew install --cask opl-codex-models
+brew install --cask opl-gateway-companion
 ```
 
-也可以从 [最新发布页](https://github.com/gaofeng21cn/opl-codex-models/releases/latest) 下载 `Codex-Models.dmg`，打开后将应用拖入“应用程序”文件夹。
+也可以从 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest) 下载 `Codex-Models.dmg`，打开后将应用拖入“应用程序”文件夹。
 
-macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查与签名校验更新（可在菜单栏「CodexModelManager → 检查更新…」或「设置 → 应用更新」中管理）；同时下游 Homebrew Cask（`auto_updates true`）支持随时通过 `brew upgrade --cask opl-codex-models` 手动升级。
+macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查与签名校验更新（可在菜单栏「OPL Gateway Companion → 检查更新…」或「设置 → 应用更新」中管理）；同时下游 Homebrew Cask（`auto_updates true`）支持随时通过 `brew upgrade --cask opl-gateway-companion` 手动升级。
 
-使用旧名称 `opl-codex-model-manager` 安装的用户，运行 `brew update` 后即可通过新名称升级，Homebrew 会自动迁移安装记录，原有模型和配置继续保留。
+使用旧名称 `opl-codex-model-manager` 或 `opl-codex-models` 安装的用户，运行 `brew update` 后即可通过新名称升级，Homebrew 会自动迁移安装记录，原有模型和配置继续保留。
 
 ## 首次使用
 
@@ -98,7 +101,7 @@ Codex 官方模型 ─┐
 
 ## Windows 版本
 
-独立的 Python/tkinter 实现位于 [windows/README.md](./windows/README.md)，支持 Windows 原生 Codex 与 WSL 后端。Windows 便携预览包与 macOS 正式版共用 [最新发布页](https://github.com/gaofeng21cn/opl-codex-models/releases/latest)，请按文件名选择对应系统。Windows 版目前手动同步，协议桥默认关闭，安装与使用说明见 Windows 文档。
+独立的 Python/tkinter 实现位于 [windows/README.md](./windows/README.md)，支持 Windows 原生 Codex 与 WSL 后端。Windows 便携预览包与 macOS 正式版共用 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest)，请按文件名选择对应系统。Windows 版目前手动同步，协议桥默认关闭，安装与使用说明见 Windows 文档。
 
 <details>
 <summary>高级配置与 Agent CLI（<code>CodexModelSync</code>）</summary>

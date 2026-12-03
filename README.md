@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./Resources/AppIcon.png" alt="Codex Models" width="128">
+  <img src="./Resources/AppIcon.png" alt="OPL Gateway Companion" width="128">
 </p>
 
-<h1 align="center">Codex Models</h1>
+<h1 align="center">OPL Gateway Companion</h1>
 
-<p align="center">Browse, sync, and manage official and custom Codex models on macOS.</p>
+<p align="center">Native macOS companion for OPL Gateway API keys, Codex official/custom model catalogs, and local AI coding agents (evolving from Codex Models).</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-32CD32?style=flat-square&logo=apache&logoColor=white" alt="Apache License 2.0">
@@ -15,24 +15,27 @@
   <strong>English</strong> | <a href="./README.zh-CN.md">中文</a>
 </p>
 
+> [!NOTE]
+> **Product Evolution (`v0.4.x` -> `v0.5.0`)**: `Codex Models` has been renamed to **OPL Gateway Companion** (`gaofeng21cn/opl-gateway-companion`). Current `v0.4.x` releases provide the complete Codex official/custom model catalog manager described below, while unifying OPL Gateway protocol-group API key provisioning and configuration distribution across Codex, Claude Code, DeepSeek Harness, CrommaCode, and AGY (see [Architecture & Roadmap](./docs/architecture-opl-gateway-companion.md)).
+
 ## Install
 
 Install with Homebrew (recommended):
 
 ```bash
 brew tap gaofeng21cn/one-person-lab
-brew install --cask opl-codex-models
+brew install --cask opl-gateway-companion
 ```
 
-Or download `Codex-Models.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-codex-models/releases/latest), open the disk image, and drag the app into `/Applications`.
+Or download `Codex-Models.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest), open the disk image, and drag the app into `/Applications`.
 
-macOS supports dual-track updates: the app includes built-in Sparkle 2 automatic update checks and signature-verified updates (manage via `CodexModelManager → Check for Updates…` in the menu bar or `Settings → App Updates`), while the downstream Homebrew Cask (`auto_updates true`) also supports manual upgrades anytime via `brew upgrade --cask opl-codex-models`.
+macOS supports dual-track updates: the app includes built-in Sparkle 2 automatic update checks and signature-verified updates (manage via `OPL Gateway Companion → Check for Updates…` in the menu bar or `Settings → App Updates`), while the downstream Homebrew Cask (`auto_updates true`) also supports manual upgrades anytime via `brew upgrade --cask opl-gateway-companion`.
 
-Users who previously installed the old cask name `opl-codex-model-manager` can run `brew update` and upgrade using the new name—Homebrew automatically migrates the installation record while preserving your existing models and settings.
+Users who previously installed the old cask names `opl-codex-model-manager` or `opl-codex-models` can run `brew update` and upgrade using the new name—Homebrew automatically migrates the installation record while preserving your existing models and settings.
 
 ## First Run
 
-Open the app and click **Use Recommended Settings**. Codex Models automatically:
+Open the app and click **Use Recommended Settings**. OPL Gateway Companion automatically:
 
 - Selects the newest Codex installation detected on your Mac (including standalone installs and ChatGPT desktop bundled builds)
 - Creates the custom model source file and merged model catalog
@@ -98,7 +101,7 @@ Turning on the switch in `Settings → Experimental` updates `features.context_m
 
 ## Windows Edition
 
-A standalone Python/tkinter implementation is available in [windows/README.md](./windows/README.md), supporting both native Windows Codex and WSL backends. Windows portable preview packages share the [Latest Releases](https://github.com/gaofeng21cn/opl-codex-models/releases/latest) page with macOS releases—choose the asset matching your platform. The Windows edition currently uses manual sync and keeps the protocol bridge disabled by default; see the Windows README for installation and usage details.
+A standalone Python/tkinter implementation is available in [windows/README.md](./windows/README.md), supporting both native Windows Codex and WSL backends. Windows portable preview packages share the [Latest Releases](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest) page with macOS releases—choose the asset matching your platform. The Windows edition currently uses manual sync and keeps the protocol bridge disabled by default; see the Windows README for installation and usage details.
 
 <details>
 <summary>Advanced Configuration &amp; Agent CLI (<code>CodexModelSync</code>)</summary>

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-EXPECTED_FEED_URL="https://github.com/gaofeng21cn/opl-codex-models/releases/latest/download/appcast.xml"
+EXPECTED_FEED_URL="https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/appcast.xml"
 
 grep -Fq 'https://github.com/sparkle-project/Sparkle' "$ROOT_DIR/Package.swift"
 grep -Fq '.product(name: "Sparkle", package: "Sparkle")' "$ROOT_DIR/Package.swift"
@@ -56,4 +56,4 @@ PY
     /usr/bin/codesign --verify --deep --strict "$APP_BUNDLE"
 fi
 
-echo "Verified Codex Models Sparkle 2 dual-track updater contract."
+echo "Verified OPL Gateway Companion Sparkle 2 dual-track updater contract."
