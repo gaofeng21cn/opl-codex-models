@@ -1,6 +1,8 @@
 @testable import CodexModelCore
 import Foundation
+#if canImport(XCTest)
 import XCTest
+#endif
 @testable import CodexModelManager
 
 final class AppConfigurationTests: XCTestCase {

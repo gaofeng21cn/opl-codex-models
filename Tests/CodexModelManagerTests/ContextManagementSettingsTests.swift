@@ -1,6 +1,8 @@
 @testable import CodexModelCore
 import Foundation
+#if canImport(XCTest)
 import XCTest
+#endif
 
 final class ContextManagementSettingsTests: XCTestCase {
     func testTogglePreservesCommentsProfilesAndStringContents() throws {

@@ -1,0 +1,350 @@
+import CodexModelCore
+import Foundation
+import SwiftUI
+
+@MainActor
+final class GatewayCompanionStore: ObservableObject {
+    @Published private(set) var state: GatewayMetadataState
+    @Published private(set) var isSignedIn: Bool
+    @Published private(set) var installationStatuses: [AgentTargetID: AgentInstallationStatus] = [:]
+    @Published private(set) var planDiffs: [AgentTargetID: AgentPlanDiff] = [:]
+    @Published private(set) var connectivityReports: [AgentTargetID: AgentConnectivityReport] = [:]
+
+    @Published private(set) var isSigningIn = false
+    @Published private(set) var isRefreshingGateway = false
+    @Published private(set) var isProbingModels = false
+    @Published private(set) var activeGroupOperation: String?
+    @Published private(set) var activeAgentOperations: Set<AgentTargetID> = []
+    @Published private(set) var isApplyingAllAgents = false
+    @Published private(set) var isCheckingAllAgents = false
+    @Published private(set) var isSyncingModelChanges = false
+
+    @Published var statusBannerMessage: String?
+    @Published var errorMessage: String?
+    @Published var previewingDiff: AgentPlanDiff?
+
+    let configurationURL: URL
+    let secretStore: GatewaySecretStore
+    let metadataStore: GatewayMetadataStore
+    let transport: GatewayHTTPTransport
+    private let environmentPathsOverride: AgentEnvironmentPaths?
+
+    var hasPendingModelChanges: Bool {
+        !state.pendingModelChanges.isEmpty
+    }
+
+    var installedAgentCount: Int {
+        installationStatuses.values.filter(\.installed).count
+    }
+
+    var gatewayActiveAgentCount: Int {
+        installationStatuses.values.filter { $0.installed && $0.routingMode == .gatewayActive }.count
+    }
+
+    init(
+        configurationURL: URL = AppConfiguration.defaultURL,
+        secretStore: GatewaySecretStore = KeychainSecretStore(),
+        transport: GatewayHTTPTransport = URLSessionGatewayTransport(),
+        environmentPathsOverride: AgentEnvironmentPaths? = nil
+    ) {
+        self.configurationURL = configurationURL
+        self.secretStore = secretStore
+        self.metadataStore = GatewayMetadataStore(
+            fileURL: GatewayMetadataState.defaultURL(forConfigurationURL: configurationURL)
+        )
+        self.transport = transport
+        self.environmentPathsOverride = environmentPathsOverride
+        let initial = self.metadataStore.load()
+        self.state = initial
+        self.isSignedIn = (try? secretStore.readSession()) != nil
+        reloadLocalSnapshots()
+    }
+
+    private func makeCoordinator() -> OPLGatewayCoordinator {
+        OPLGatewayCoordinator(
+            secretStore: secretStore,
+            metadataStore: metadataStore,
+            transport: transport
+        )
+    }
+
+    private func makeOrchestrator() -> AgentDistributionOrchestrator {
+        let paths = environmentPathsOverride
+            ?? AgentEnvironmentPaths.from(configurationURL: configurationURL)
+        return AgentDistributionOrchestrator(
+            environmentPaths: paths,
+            secretStore: secretStore,
+            metadataStore: metadataStore,
+            transport: transport
+        )
+    }
+
+    func reloadLocalSnapshots() {
+        state = metadataStore.load()
+        isSignedIn = (try? secretStore.readSession()) != nil
+        let orchestrator = makeOrchestrator()
+        let statuses = orchestrator.detectAll()
+        installationStatuses = Dictionary(uniqueKeysWithValues: statuses.map { ($0.targetID, $0) })
+
+        let plans = orchestrator.plan()
+        var nextPlans: [AgentTargetID: AgentPlanDiff] = [:]
+        for (idx, result) in plans.enumerated() {
+            let id = AgentTargetID.allCases[idx]
+            if case .success(let diff) = result {
+                nextPlans[id] = diff
+            }
+        }
+        planDiffs = nextPlans
+    }
+
+    func signIn(email: String, password: String, customBaseURL: String?) async {
+        guard !isSigningIn else { return }
+        isSigningIn = true
+        defer { isSigningIn = false }
+        let coordinator = makeCoordinator()
+        do {
+            _ = try await Task.detached(priority: .userInitiated) {
+                try await coordinator.login(
+                    email: email,
+                    password: password,
+                    controlBaseURL: customBaseURL,
+                    claimAllGroups: true,
+                    probeModelsAfterLogin: true
+                )
+            }.value
+            reloadLocalSnapshots()
+            statusBannerMessage = "已成功登录 OPL Gateway 并同步协议分组密钥与实时模型白名单。"
+        } catch {
+            reloadLocalSnapshots()
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func signOut() async {
+        let coordinator = makeCoordinator()
+        do {
+            _ = try await Task.detached(priority: .userInitiated) {
+                try await coordinator.logout(clearGroupKeysFromVault: false)
+            }.value
+            reloadLocalSnapshots()
+            statusBannerMessage = "已退出 OPL Gateway 会话（本地已写入的 Agent 配置保持可用）。"
+        } catch {
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func refreshGatewayAccountAndGroups() async {
+        guard !isRefreshingGateway else { return }
+        isRefreshingGateway = true
+        defer { isRefreshingGateway = false }
+        let coordinator = makeCoordinator()
+        do {
+            _ = try await Task.detached(priority: .userInitiated) {
+                try await coordinator.refreshAccountAndGroups()
+            }.value
+            reloadLocalSnapshots()
+        } catch {
+            reloadLocalSnapshots()
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func claimOrCreateKey(forGroupSlug slug: String, forceCreateNew: Bool = false) async {
+        guard activeGroupOperation == nil else { return }
+        activeGroupOperation = slug
+        defer { activeGroupOperation = nil }
+        let coordinator = makeCoordinator()
+        do {
+            let result = try await Task.detached(priority: .userInitiated) {
+                let claimed = try await coordinator.claimOrCreateGroupKey(
+                    groupSlug: slug,
+                    adoptExistingInGroup: !forceCreateNew,
+                    forceCreateNew: forceCreateNew
+                )
+                _ = await coordinator.probeGroupModels(groupSlug: slug, recordDiffBanner: true)
+                return claimed
+            }.value
+            reloadLocalSnapshots()
+            statusBannerMessage = "\(result.created ? "已新建" : "已认领")分组 \(slug) 密钥（\(result.metadata.maskedKey)）。"
+        } catch {
+            reloadLocalSnapshots()
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func claimAllAuthorizedGroupKeys() async {
+        guard activeGroupOperation == nil else { return }
+        activeGroupOperation = "all"
+        defer { activeGroupOperation = nil }
+        let coordinator = makeCoordinator()
+        do {
+            _ = try await Task.detached(priority: .userInitiated) {
+                _ = try await coordinator.claimOrCreateAllAuthorizedGroupKeys(adoptExistingInGroup: true)
+                return await coordinator.probeAllConfiguredGroups(recordDiffBanner: true)
+            }.value
+            reloadLocalSnapshots()
+            statusBannerMessage = "已同步全部授权分组密钥并刷新模型清单。"
+        } catch {
+            reloadLocalSnapshots()
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func probeModels(forGroupSlug slug: String) async {
+        guard !isProbingModels else { return }
+        isProbingModels = true
+        defer { isProbingModels = false }
+        let coordinator = makeCoordinator()
+        let outcome = await Task.detached(priority: .userInitiated) {
+            await coordinator.probeGroupModels(groupSlug: slug, recordDiffBanner: true)
+        }.value
+        reloadLocalSnapshots()
+        if let err = outcome.error, outcome.cache == nil {
+            errorMessage = err
+        } else if let diff = outcome.diff, diff.hasChanges {
+            statusBannerMessage = "检测到模型列表更新：\(diff.summaryText)"
+        }
+    }
+
+    func probeAllGroupModels() async {
+        guard !isProbingModels else { return }
+        isProbingModels = true
+        defer { isProbingModels = false }
+        let coordinator = makeCoordinator()
+        let outcome = await Task.detached(priority: .userInitiated) {
+            await coordinator.probeAllConfiguredGroups(recordDiffBanner: true)
+        }.value
+        reloadLocalSnapshots()
+        if !outcome.diffs.isEmpty {
+            statusBannerMessage = "发现 \(outcome.diffs.count) 个分组模型列表变更，可一键同步至本机 Agent。"
+        } else {
+            statusBannerMessage = "已刷新全部已配置分组的真实可用模型。"
+        }
+    }
+
+    func setAgentGatewayEnabled(_ enabled: Bool, for target: AgentTargetID) {
+        var latest = metadataStore.load()
+        latest.setAgentEnabled(enabled, for: target)
+        try? metadataStore.save(latest)
+        reloadLocalSnapshots()
+    }
+
+    func openDiffPreview(for target: AgentTargetID) {
+        let orchestrator = makeOrchestrator()
+        let context = orchestrator.makeContext()
+        do {
+            previewingDiff = try orchestrator.adapter(for: target).planDiff(context: context)
+        } catch {
+            errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+        }
+    }
+
+    func applyAgent(_ target: AgentTargetID) async {
+        guard !activeAgentOperations.contains(target) else { return }
+        activeAgentOperations.insert(target)
+        defer { activeAgentOperations.remove(target) }
+        let orchestrator = makeOrchestrator()
+        let results = await Task.detached(priority: .userInitiated) {
+            orchestrator.apply(targets: [target], onlyInstalled: false)
+        }.value
+        reloadLocalSnapshots()
+        if let first = results.first {
+            if first.status == "failed" || first.status == "skipped_missing_key" {
+                errorMessage = first.message
+            } else {
+                statusBannerMessage = first.message
+            }
+        }
+    }
+
+    func applyAllInstalledAgents() async {
+        guard !isApplyingAllAgents else { return }
+        isApplyingAllAgents = true
+        defer { isApplyingAllAgents = false }
+        let orchestrator = makeOrchestrator()
+        let results = await Task.detached(priority: .userInitiated) {
+            orchestrator.apply(targets: AgentTargetID.allCases, onlyInstalled: true)
+        }.value
+        reloadLocalSnapshots()
+        let appliedCount = results.filter { $0.status == "applied" || $0.status == "no_change" }.count
+        let failed = results.filter { $0.status == "failed" }
+        if !failed.isEmpty {
+            errorMessage = failed.map { "\($0.targetID.displayName)：\($0.message)" }.joined(separator: "\n")
+        } else {
+            statusBannerMessage = "已完成 \(appliedCount) 个已安装 Agent 的网关配置同步。"
+        }
+    }
+
+    func rollbackAgent(_ target: AgentTargetID) async {
+        guard !activeAgentOperations.contains(target) else { return }
+        activeAgentOperations.insert(target)
+        defer { activeAgentOperations.remove(target) }
+        let orchestrator = makeOrchestrator()
+        let results = await Task.detached(priority: .userInitiated) {
+            orchestrator.rollback(targets: [target])
+        }.value
+        reloadLocalSnapshots()
+        if let first = results.first {
+            if first.status == "failed" {
+                errorMessage = first.message
+            } else {
+                statusBannerMessage = first.message
+            }
+        }
+    }
+
+    func verifyAgentConnectivity(_ target: AgentTargetID) async {
+        guard !activeAgentOperations.contains(target) else { return }
+        activeAgentOperations.insert(target)
+        defer { activeAgentOperations.remove(target) }
+        let orchestrator = makeOrchestrator()
+        let reports = await Task.detached(priority: .userInitiated) {
+            await orchestrator.doctor(targets: [target])
+        }.value
+        if let report = reports.first {
+            connectivityReports[target] = report
+        }
+        reloadLocalSnapshots()
+    }
+
+    func verifyAllInstalledAgents() async {
+        guard !isCheckingAllAgents else { return }
+        isCheckingAllAgents = true
+        defer { isCheckingAllAgents = false }
+        let installedTargets = AgentTargetID.allCases.filter {
+            installationStatuses[$0]?.installed == true
+        }
+        let targetsToCheck = installedTargets.isEmpty ? AgentTargetID.allCases : installedTargets
+        let orchestrator = makeOrchestrator()
+        let reports = await Task.detached(priority: .userInitiated) {
+            await orchestrator.doctor(targets: targetsToCheck)
+        }.value
+        for rep in reports {
+            connectivityReports[rep.targetID] = rep
+        }
+        reloadLocalSnapshots()
+    }
+
+    func syncPendingModelWhitelistChanges() async {
+        guard !isSyncingModelChanges else { return }
+        isSyncingModelChanges = true
+        defer { isSyncingModelChanges = false }
+        let orchestrator = makeOrchestrator()
+        let results = await Task.detached(priority: .userInitiated) {
+            orchestrator.syncAffectedAgentsForPendingModelChanges()
+        }.value
+        reloadLocalSnapshots()
+        let failed = results.filter { $0.status == "failed" }
+        if !failed.isEmpty {
+            errorMessage = failed.map { "\($0.targetID.displayName)：\($0.message)" }.joined(separator: "\n")
+        } else {
+            statusBannerMessage = "已将最新分组模型白名单自动同步至受影响 Agent。"
+        }
+    }
+
+    func dismissPendingModelChanges() {
+        let coordinator = makeCoordinator()
+        try? coordinator.clearPendingModelChanges()
+        reloadLocalSnapshots()
+    }
+}

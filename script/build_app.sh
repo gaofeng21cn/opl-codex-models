@@ -62,12 +62,18 @@ cd "$project_root"
 if (( ! explicit_build_number )); then
     build_number="$(compute_monotonic_build_number "$version")"
 fi
+
+swift_extra_args=()
+if [[ -n "${OPL_SWIFT_BUILD_FLAGS:-}" ]]; then
+    read -r -a swift_extra_args <<< "$OPL_SWIFT_BUILD_FLAGS"
+fi
+
 if (( universal )); then
-    /usr/bin/swift build -c "$configuration" --arch arm64 --arch x86_64
-    binary_dir="$(/usr/bin/swift build -c "$configuration" --arch arm64 --arch x86_64 --show-bin-path)"
+    /usr/bin/swift build -c "$configuration" --arch arm64 --arch x86_64 "${swift_extra_args[@]+"${swift_extra_args[@]}"}"
+    binary_dir="$(/usr/bin/swift build -c "$configuration" --arch arm64 --arch x86_64 "${swift_extra_args[@]+"${swift_extra_args[@]}"}" --show-bin-path)"
 else
-    /usr/bin/swift build -c "$configuration"
-    binary_dir="$(/usr/bin/swift build -c "$configuration" --show-bin-path)"
+    /usr/bin/swift build -c "$configuration" "${swift_extra_args[@]+"${swift_extra_args[@]}"}"
+    binary_dir="$(/usr/bin/swift build -c "$configuration" "${swift_extra_args[@]+"${swift_extra_args[@]}"}" --show-bin-path)"
 fi
 
 contents_path="$output_path/Contents"
@@ -119,7 +125,34 @@ create_icon_size 256 icon_256x256.png
 create_icon_size 512 icon_256x256@2x.png
 create_icon_size 512 icon_512x512.png
 create_icon_size 1024 icon_512x512@2x.png
-/usr/bin/iconutil -c icns "$iconset_path" -o "$resources_path/AppIcon.icns"
+if ! /usr/bin/iconutil -c icns "$iconset_path" -o "$resources_path/AppIcon.icns" 2>/dev/null; then
+    /usr/bin/python3 - "$iconset_path" "$resources_path/AppIcon.icns" <<'PY'
+import os
+import struct
+import sys
+
+iconset_dir, out_path = sys.argv[1], sys.argv[2]
+entries = [
+    (b"icp4", "icon_16x16.png"),
+    (b"ic11", "icon_16x16@2x.png"),
+    (b"icp5", "icon_32x32.png"),
+    (b"ic12", "icon_32x32@2x.png"),
+    (b"ic07", "icon_128x128.png"),
+    (b"ic13", "icon_128x128@2x.png"),
+    (b"ic08", "icon_256x256.png"),
+    (b"ic14", "icon_256x256@2x.png"),
+    (b"ic09", "icon_512x512.png"),
+    (b"ic10", "icon_512x512@2x.png"),
+]
+chunks = []
+for ostype, filename in entries:
+    data = open(os.path.join(iconset_dir, filename), "rb").read()
+    chunks.append(ostype + struct.pack(">I", 8 + len(data)) + data)
+body = b"".join(chunks)
+with open(out_path, "wb") as fh:
+    fh.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+PY
+fi
 
 /usr/bin/plutil -create xml1 "$plist_path"
 /usr/bin/plutil -insert CFBundleDevelopmentRegion -string "zh_CN" "$plist_path"

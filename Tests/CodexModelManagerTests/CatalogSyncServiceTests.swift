@@ -1,7 +1,9 @@
 @testable import CodexModelCore
 @testable import CodexModelManager
 import Foundation
+#if canImport(XCTest)
 import XCTest
+#endif
 
 final class CatalogSyncServiceTests: XCTestCase {
     func testSyncMergesCustomModelsAndBecomesNoChange() throws {
