@@ -186,8 +186,18 @@ public struct AgentEnvironmentPaths: Equatable, Sendable {
     public var backupRootDirectory: URL
     public var executableSearchPaths: [URL]
 
+    public static func resolvedHomeDirectory(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL {
+        if let raw = environment["HOME"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           raw.hasPrefix("/") {
+            return URL(fileURLWithPath: raw, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
+
     public init(
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
+        homeDirectory: URL = AgentEnvironmentPaths.resolvedHomeDirectory(),
         codexHome: URL? = nil,
         codexCustomSource: URL? = nil,
         codexMergedCatalog: URL? = nil,
@@ -222,7 +232,7 @@ public struct AgentEnvironmentPaths: Equatable, Sendable {
 
     public static func from(
         configurationURL: URL = AppConfiguration.defaultURL,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+        homeDirectory: URL = AgentEnvironmentPaths.resolvedHomeDirectory()
     ) -> AgentEnvironmentPaths {
         if let appConfig = try? AppConfiguration.read(from: configurationURL) {
             let codexHome = (try? AppConfiguration.resolve(

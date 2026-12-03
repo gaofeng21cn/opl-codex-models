@@ -21,6 +21,19 @@ public enum CatalogCommand {
             config = AppConfiguration.defaultURL
         }
 
+        var hoistedHomeArgs: [String] = []
+        if let index = args.firstIndex(of: "--home") {
+            guard args.indices.contains(index + 1) else {
+                throw CatalogCommandError.invalidArguments("--home requires an absolute path")
+            }
+            let homeValue = args[index + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard homeValue.hasPrefix("/") else {
+                throw CatalogCommandError.invalidArguments("--home requires an absolute path")
+            }
+            hoistedHomeArgs = ["--home", homeValue]
+            args.removeSubrange(index...(index + 1))
+        }
+
         let implicitScheduledSync = args.isEmpty
         let command = args.isEmpty ? "sync" : args.removeFirst()
 
@@ -28,7 +41,7 @@ public enum CatalogCommand {
         if command == "gateway" || command == "agents" {
             return try GatewayAgentCommand.run(
                 domain: command,
-                arguments: args,
+                arguments: hoistedHomeArgs + args,
                 configurationURL: config,
                 jsonOutput: jsonOutput,
                 dependencies: dependencies
@@ -45,7 +58,7 @@ public enum CatalogCommand {
                     "agents plan|apply|doctor|rollback"
                 ],
                 "options": [
-                    "--config PATH", "--json", "--expected-source-digest SHA256", "--slug SLUG",
+                    "--config PATH", "--home PATH", "--json", "--expected-source-digest SHA256", "--slug SLUG",
                     "--template SLUG", "--name NAME", "--description TEXT", "--context-window INTEGER",
                     "--image", "--original-image-detail", "--efforts low,high", "--default-effort high",
                     "--email EMAIL", "--password-stdin", "--password-env VAR", "--group SLUG", "--refresh",

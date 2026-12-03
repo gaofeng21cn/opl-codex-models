@@ -213,4 +213,90 @@ struct GatewayCLISubcommandsAndDynamicSyncTests {
         let rollbackRes = try runJSON(["agents", "rollback", "--target", "claude"])
         #expect(rollbackRes["status"] as? String == "ok")
     }
+
+    @Test("AgentEnvironmentPaths & GatewayAgentCommand respect HOME env override and --home flag for complete host isolation")
+    func respectsHomeEnvironmentAndExplicitHomeFlag() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "opl-home-iso-\(UUID().uuidString)",
+            isDirectory: true
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let envHome = root.appendingPathComponent("env-home", isDirectory: true)
+        let explicitHome = root.appendingPathComponent("flag-home", isDirectory: true)
+        try FileManager.default.createDirectory(at: envHome, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: explicitHome, withIntermediateDirectories: true)
+
+        let cfgURL = root.appendingPathComponent("config.json")
+        let cfg = AppConfiguration(
+            codexRuntimePath: "/usr/bin/true",
+            customSourcePath: "~/.codex/custom-models.json",
+            mergedCatalogPath: "~/.codex/models.json",
+            syncLogPath: root.appendingPathComponent("sync.jsonl").path,
+            errorLogPath: root.appendingPathComponent("sync.error.log").path,
+            launchAgentPlistPath: root.appendingPathComponent("sync.plist").path,
+            launchAgentLabel: "com.onepersonlab.codex-model-manager.sync",
+            backupDirectoryPath: root.appendingPathComponent("Backups").path,
+            codexHomePath: "~/.codex"
+        )
+        try cfg.save(to: cfgURL)
+
+        let secretStore = InMemorySecretStore()
+        for group in ["codex", "claude", "deepseek", "gemini"] {
+            try secretStore.writeGroupKey(SyntheticTestFixture.key(group), for: group)
+        }
+        let realHomePath = FileManager.default.homeDirectoryForCurrentUser.path
+
+        func decodeDict(_ data: Data) throws -> [String: Any] {
+            let parsed = try JSONSerialization.jsonObject(with: data)
+            guard let dict = parsed as? [String: Any] else {
+                Issue.record("Expected JSON dictionary")
+                throw CatalogCommandError.invalidArguments("Expected JSON dictionary")
+            }
+            return dict
+        }
+
+        // 1. HOME env override without environmentPathsOverride
+        let envDeps = GatewayCommandDependencies(
+            secretStore: secretStore,
+            transport: MockGatewayTransport { _ in (200, [:]) },
+            environmentPathsOverride: nil,
+            environment: ["HOME": envHome.path]
+        )
+        let envPlanData = try CatalogCommand.run(
+            ["--config", cfgURL.path, "--json", "agents", "plan", "--all"],
+            dependencies: envDeps
+        )
+        let envPlan = try decodeDict(envPlanData)
+        let envTargets = try #require(envPlan["targets"] as? [[String: Any]])
+        #expect(envTargets.count == 5)
+        for target in envTargets {
+            let files = (target["files"] as? [[String: Any]]) ?? []
+            #expect(!files.isEmpty)
+            for file in files {
+                let path = try #require(file["path"] as? String)
+                #expect(path.hasPrefix(envHome.path))
+                #expect(!path.hasPrefix(realHomePath + "/."))
+            }
+        }
+
+        // 2. Explicit `--home` flag overrides both HOME env and real user home
+        let flagPlanData = try CatalogCommand.run(
+            ["--config", cfgURL.path, "--home", explicitHome.path, "--json", "agents", "plan", "--all"],
+            dependencies: envDeps
+        )
+        let flagPlan = try decodeDict(flagPlanData)
+        let flagTargets = try #require(flagPlan["targets"] as? [[String: Any]])
+        #expect(flagTargets.count == 5)
+        for target in flagTargets {
+            let files = (target["files"] as? [[String: Any]]) ?? []
+            #expect(!files.isEmpty)
+            for file in files {
+                let path = try #require(file["path"] as? String)
+                #expect(path.hasPrefix(explicitHome.path))
+                #expect(!path.hasPrefix(envHome.path))
+                #expect(!path.hasPrefix(realHomePath + "/."))
+            }
+        }
+    }
 }

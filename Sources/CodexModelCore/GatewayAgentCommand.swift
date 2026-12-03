@@ -75,6 +75,21 @@ public enum GatewayAgentCommand {
             args.removeSubrange(idx...(idx + 1))
         }
 
+        var explicitHome: URL?
+        if let idx = args.firstIndex(of: "--home") {
+            guard args.indices.contains(idx + 1) else {
+                throw CatalogCommandError.invalidArguments("--home requires an absolute path")
+            }
+            let rawHome = args[idx + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard rawHome.hasPrefix("/") else {
+                throw CatalogCommandError.invalidArguments("--home requires an absolute path")
+            }
+            explicitHome = URL(fileURLWithPath: rawHome, isDirectory: true)
+            args.removeSubrange(idx...(idx + 1))
+        }
+
+        let resolvedHome = explicitHome ?? AgentEnvironmentPaths.resolvedHomeDirectory(environment: dependencies.environment)
+
         let metadataStore = GatewayMetadataStore(fileURL: gatewayStateURL)
         let coordinator = OPLGatewayCoordinator(
             secretStore: dependencies.secretStore,
@@ -82,7 +97,7 @@ public enum GatewayAgentCommand {
             transport: dependencies.transport
         )
         let envPaths = dependencies.environmentPathsOverride
-            ?? AgentEnvironmentPaths.from(configurationURL: configurationURL)
+            ?? AgentEnvironmentPaths.from(configurationURL: configurationURL, homeDirectory: resolvedHome)
         let orchestrator = AgentDistributionOrchestrator(
             environmentPaths: envPaths,
             secretStore: dependencies.secretStore,
