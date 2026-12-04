@@ -14,7 +14,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/LebJe/TOMLKit.git", from: "0.6.0"),
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
-        .package(url: "https://github.com/gaofeng21cn/opl-mac-menubar-kit", from: "0.1.0")
+        .package(url: "https://github.com/gaofeng21cn/opl-mac-menubar-kit", from: "0.3.0")
     ],
     targets: [
         .target(

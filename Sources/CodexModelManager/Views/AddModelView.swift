@@ -9,20 +9,7 @@ struct AddModelView: View {
     @State private var draft = NewModelDraft()
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("新增自定义模型")
-                        .font(.title3.weight(.semibold))
-                    Text("选择模板，再按实际能力调整上下文、图像和推理配置。")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-            .padding(20)
-
-            Divider()
-
+        NavigationStack {
             Form {
                 Section("标识") {
                     TextField("slug", text: $draft.slug, prompt: Text("vendor-model-name"))
@@ -69,7 +56,7 @@ struct AddModelView: View {
                     .disabled(!draft.supportsImage)
                 }
 
-                Section("推理配置") {
+                Section {
                     Toggle("单独设置推理档位", isOn: Binding(
                         get: { draft.reasoning != nil },
                         set: { enabled in
@@ -88,45 +75,42 @@ struct AddModelView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } header: {
+                    Text("推理配置")
+                } footer: {
+                    Text("保存前会自动备份自定义模型源文件。")
                 }
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
             .disabled(store.isBusy)
-
-            Divider()
-
-            HStack {
-                Text("保存前会备份自定义模型源文件。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("取消", role: .cancel) {
-                    dismiss()
+            .navigationTitle("新增自定义模型")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", role: .cancel) {
+                        dismiss()
+                    }
+                    .disabled(store.isBusy)
                 }
-                .keyboardShortcut(.cancelAction)
-                .disabled(store.isBusy)
-
-                Button {
-                    Task {
-                        if await store.addModel(draft) {
-                            dismiss()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task {
+                            if await store.addModel(draft) {
+                                dismiss()
+                            }
+                        }
+                    } label: {
+                        if store.isAddingModel {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Text("新增并同步")
                         }
                     }
-                } label: {
-                    if store.isAddingModel {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Label("新增并同步", systemImage: "plus")
-                    }
+                    .disabled(!canSave || store.isBusy)
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canSave || store.isBusy)
             }
-            .padding(16)
         }
-        .frame(width: 590, height: 640)
+        .frame(width: 580, height: 600)
         .interactiveDismissDisabled(store.isBusy)
         .onAppear {
             if let template = templates.last {

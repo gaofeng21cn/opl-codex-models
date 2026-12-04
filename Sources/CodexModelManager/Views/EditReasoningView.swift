@@ -13,46 +13,43 @@ struct EditReasoningView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("编辑推理档位")
-                    .font(.title3.weight(.semibold))
-                Text(model.displayName)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(20)
-            Divider()
+        NavigationStack {
             Form {
-                ReasoningFields(settings: $settings)
+                Section {
+                    ReasoningFields(settings: $settings)
+                } header: {
+                    Text(model.displayName)
+                } footer: {
+                    Text("保存前自动备份，随后同步到 Codex。")
+                }
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
             .disabled(store.isBusy)
-            Divider()
-            HStack {
-                Text("保存前自动备份，随后同步到 Codex。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("取消", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(store.isBusy)
-                Button("保存并同步") {
-                    Task {
-                        if await store.updateReasoning(settings, for: model.slug) {
-                            dismiss()
+            .navigationTitle("编辑推理档位")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", role: .cancel) { dismiss() }
+                        .disabled(store.isBusy)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task {
+                            if await store.updateReasoning(settings, for: model.slug) {
+                                dismiss()
+                            }
+                        }
+                    } label: {
+                        if store.isSavingReasoning {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text("保存并同步")
                         }
                     }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!settings.isValid || store.isBusy)
-                if store.isSavingReasoning {
-                    ProgressView().controlSize(.small)
+                    .disabled(!settings.isValid || store.isBusy)
                 }
             }
-            .padding(16)
         }
-        .frame(width: 560, height: 390)
+        .frame(width: 540, height: 340)
         .interactiveDismissDisabled(store.isBusy)
     }
 }

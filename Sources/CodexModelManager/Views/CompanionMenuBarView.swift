@@ -17,7 +17,18 @@ struct CompanionMenuBarView: View {
             OPLMenuBarHeader(
                 title: "OPL Gateway Companion",
                 subtitle: headerSubtitle,
-                statusColor: gatewayStore.isSignedIn ? .green : .orange
+                statusColor: gatewayStore.isSignedIn ? .green : .orange,
+                icon: {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(.quaternary.opacity(0.65))
+                        .frame(width: OPLMenuBarStyle.appIconSize, height: OPLMenuBarStyle.appIconSize)
+                        .overlay {
+                            Image(systemName: "network")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .accessibilityHidden(true)
+                }
             ) {
                 Button("打开主界面") {
                     onOpenDestination(.gateway)

@@ -35,56 +35,65 @@ struct EditContextOverrideView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("编辑上下文覆盖").font(.title3.weight(.semibold))
-                Text(model.displayName).foregroundStyle(.secondary)
-                Text("只保留勾选字段的本机值，其他配置继续跟随官方目录。")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            .padding(20)
-            Divider()
+        NavigationStack {
             Form {
                 Section {
                     Toggle("覆盖当前上下文", isOn: $overridesCurrent)
                     contextField("当前上下文", text: $currentText, enabled: overridesCurrent)
                     Toggle("覆盖最大上下文", isOn: $overridesMaximum)
                     contextField("最大上下文", text: $maximumText, enabled: overridesMaximum)
+
+                    HStack {
+                        Spacer()
+                        Button("全部跟随官方") {
+                            overridesCurrent = false
+                            overridesMaximum = false
+                        }
+                        .controlSize(.small)
+                    }
+                } header: {
+                    Text(model.displayName)
                 } footer: {
-                    Text("单位为 token；384K = 393216。未勾选的字段在下次同步时使用官方值。")
+                    Text("单位为 token；384K = 393216。只保留勾选字段的本机值，未勾选字段继续跟随官方目录。")
+                }
+
+                if let saveError {
+                    Section {
+                        Text(saveError)
+                            .foregroundStyle(.red)
+                            .font(.callout)
+                    }
                 }
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
             .disabled(store.isBusy)
-            if let saveError {
-                Text(saveError).foregroundStyle(.red).font(.callout).padding(.horizontal, 20)
-            }
-            Divider()
-            HStack {
-                Button("全部跟随官方") {
-                    overridesCurrent = false
-                    overridesMaximum = false
+            .navigationTitle("编辑上下文覆盖")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", role: .cancel) { dismiss() }
+                        .disabled(store.isBusy)
                 }
-                Spacer()
-                if store.isApplyingConfiguration { ProgressView().controlSize(.small) }
-                Button("取消", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("保存并同步") {
-                    Task {
-                        if await store.setContextOverride(override, for: model.slug) {
-                            dismiss()
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task {
+                            if await store.setContextOverride(override, for: model.slug) {
+                                dismiss()
+                            } else {
+                                saveError = store.errorMessage ?? "保存失败，请重试。"
+                            }
+                        }
+                    } label: {
+                        if store.isApplyingConfiguration {
+                            ProgressView().controlSize(.small)
                         } else {
-                            saveError = store.errorMessage ?? "保存失败，请重试。"
+                            Text("保存并同步")
                         }
                     }
+                    .disabled(!isValid || store.isBusy)
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!isValid)
             }
-            .disabled(store.isBusy)
-            .padding(16)
         }
-        .frame(width: 560, height: 440)
+        .frame(width: 540, height: 380)
         .interactiveDismissDisabled(store.isBusy)
     }
 

@@ -135,7 +135,13 @@ struct ModelListView: View {
                     .help("删除当前选中的自定义模型")
                     .disabled(store.isBusy)
                 }
+            }
 
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     showInspector.toggle()
                 } label: {

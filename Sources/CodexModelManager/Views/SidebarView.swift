@@ -28,41 +28,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                OPLMenuBarUpdateBanner(updater: updater)
-
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(gatewayStore.isSignedIn ? Color.green : Color.secondary)
-                        .frame(width: 6, height: 6)
-                    Text(gatewayStore.isSignedIn ? "网关已连接" : "网关未登录")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 4)
-
-                    SettingsLink {
-                        Image(systemName: "gearshape")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-                    .help("打开设置（⌘,）")
-                }
-
-                Text(updater.currentVersionLabel)
-                    .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.bar)
-            .overlay(alignment: .top) { Divider() }
-        }
+        .modifier(SidebarBottomBarModifier(gatewayStore: gatewayStore, updater: updater))
         .navigationTitle("OPL Gateway Companion")
     }
 
@@ -103,5 +69,59 @@ struct SidebarView: View {
             }
         }
         .tag(destination)
+    }
+}
+
+private struct SidebarBottomBarModifier: ViewModifier {
+    @ObservedObject var gatewayStore: GatewayCompanionStore
+    @ObservedObject var updater: AppUpdater
+
+    private var footerContent: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            OPLMenuBarUpdateBanner(updater: updater)
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(gatewayStore.isSignedIn ? Color.green : Color.secondary)
+                    .frame(width: 6, height: 6)
+                Text(gatewayStore.isSignedIn ? "网关已连接" : "网关未登录")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                SettingsLink {
+                    Image(systemName: "gearshape")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("打开设置（⌘,）")
+            }
+
+            Text(updater.currentVersionLabel)
+                .font(.caption2)
+                .monospacedDigit()
+                .foregroundStyle(.tertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.safeAreaBar(edge: .bottom, alignment: .leading, spacing: 0) {
+                footerContent
+            }
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                footerContent
+                    .background(.bar)
+                    .overlay(alignment: .top) { Divider() }
+            }
+        }
     }
 }
