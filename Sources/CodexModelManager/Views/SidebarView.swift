@@ -112,16 +112,25 @@ private struct SidebarBottomBarModifier: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             content.safeAreaBar(edge: .bottom, alignment: .leading, spacing: 0) {
                 footerContent
             }
         } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
-                footerContent
-                    .background(.bar)
-                    .overlay(alignment: .top) { Divider() }
-            }
+            legacyFooter(for: content)
+        }
+        #else
+        legacyFooter(for: content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func legacyFooter(for content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            footerContent
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
         }
     }
 }
