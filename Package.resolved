@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/gaofeng21cn/opl-mac-menubar-kit",
       "state" : {
-        "revision" : "2ec70111fe80f8f1a2eedac8a9cd4b6cc57e1a99",
-        "version" : "0.3.0"
+        "revision" : "460a1c5fa2eec10cf52ce624cf4d7ccfb0434d2f",
+        "version" : "0.3.1"
       }
     },
     {
