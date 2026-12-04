@@ -24,10 +24,12 @@ public enum AgyGatewayScriptBuilder {
         # Managed by OPL Gateway Companion — do not hardcode API keys in this script.
         import json
         import os
+        import select
         import signal
         import subprocess
         import sys
         import threading
+        import time
 
         GATEWAY_ORIGIN = "\(escapedOrigin)"
         KEY_FILE_PATH = "\(escapedKeyFile)"
@@ -87,7 +89,9 @@ public enum AgyGatewayScriptBuilder {
                 candidates.append(os.path.join(entry, "agy"))
             home = os.path.expanduser("~")
             candidates.extend([
+                "/Applications/Antigravity.app/Contents/Resources/app/bin/agy",
                 os.path.join(home, ".local", "bin", "agy"),
+                os.path.join(home, ".bun", "bin", "agy"),
                 "/opt/homebrew/bin/agy",
                 "/usr/local/bin/agy",
             ])
@@ -143,7 +147,7 @@ public enum AgyGatewayScriptBuilder {
                             params[field] = DEFAULT_MODEL
                             changed = True
                 elif method == "session/set_config_option" and params.get("configId") == "model":
-                    if params.get("value") not in ALLOWED_MODELS:
+                    if not is_model_allowed(params.get("value")):
                         params["value"] = DEFAULT_MODEL
                         changed = True
 
@@ -203,11 +207,11 @@ public enum AgyGatewayScriptBuilder {
                 raw_opts = item.get("options")
                 kept = []
                 if isinstance(raw_opts, list):
-                    kept = [o for o in raw_opts if isinstance(o, dict) and o.get("value") in ALLOWED_MODELS]
+                    kept = [o for o in raw_opts if isinstance(o, dict) and is_model_allowed(o.get("value"))]
                 if not kept:
                     kept = [{"value": allowed, "name": allowed} for allowed in ALLOWED_MODELS]
                 item["options"] = kept
-                if item.get("currentValue") not in ALLOWED_MODELS:
+                if not is_model_allowed(item.get("currentValue")):
                     item["currentValue"] = DEFAULT_MODEL
 
 
@@ -348,9 +352,17 @@ public enum AgyGatewayScriptBuilder {
             stdout_lock = threading.Lock()
             state_lock = threading.Lock()
             pending_sessions = set()
+            pending_pins = {}
             pin_ready = threading.Event()
             pin_ready.set()
             pin_seq = 0
+            PIN_TIMEOUT_SEC = 2.0
+
+            def update_pin_ready_locked() -> None:
+                if not pending_sessions and not pending_pins:
+                    pin_ready.set()
+                else:
+                    pin_ready.clear()
 
             def send_to_child(line_bytes: bytes) -> None:
                 with stdin_lock:
@@ -378,7 +390,7 @@ public enum AgyGatewayScriptBuilder {
                         if pending_id is not None:
                             with state_lock:
                                 pending_sessions.add(pending_id)
-                                pin_ready.clear()
+                                update_pin_ready_locked()
                         send_to_child(out_bytes)
                 except BrokenPipeError:
                     pass
@@ -399,19 +411,44 @@ public enum AgyGatewayScriptBuilder {
                     return b""
                 return proc.stdout.readline()
 
-            def process_child_message(msg: dict, internal_wait_id=None):
+            def flush_expired_pins(force_all: bool = False) -> None:
+                now_mono = time.monotonic()
+                to_flush = []
+                with state_lock:
+                    for pid_key, entry in list(pending_pins.items()):
+                        if force_all or entry["deadline"] <= now_mono:
+                            to_flush.append(pending_pins.pop(pid_key))
+                    update_pin_ready_locked()
+                for entry in to_flush:
+                    filter_message(entry["msg"])
+                    write_to_client(entry["msg"])
+
+            def process_child_message(msg: dict) -> None:
                 nonlocal pin_seq
-                if internal_wait_id is not None and msg.get("id") == internal_wait_id:
-                    return True, msg
+                msg_id = msg.get("id")
+                if isinstance(msg_id, str):
+                    with state_lock:
+                        pin_entry = pending_pins.pop(msg_id, None)
+                        if pin_entry is not None:
+                            update_pin_ready_locked()
+                    if pin_entry is not None:
+                        if isinstance(msg.get("result"), dict):
+                            new_opts = msg["result"].get("configOptions")
+                            if isinstance(new_opts, list):
+                                pin_entry["res"]["configOptions"] = new_opts
+                        filter_message(pin_entry["msg"])
+                        write_to_client(pin_entry["msg"])
+                        return
 
                 is_session_resp = False
-                if msg.get("id") is not None:
-                    k = id_key(msg["id"])
+                if msg_id is not None:
+                    k = id_key(msg_id)
                     with state_lock:
                         if k in pending_sessions:
                             pending_sessions.remove(k)
                             is_session_resp = True
 
+                deferred_for_pin = False
                 try:
                     if is_session_resp and isinstance(msg.get("result"), dict):
                         res = msg["result"]
@@ -438,43 +475,47 @@ public enum AgyGatewayScriptBuilder {
                                     "value": DEFAULT_MODEL,
                                 },
                             }
+                            with state_lock:
+                                pending_pins[pid] = {
+                                    "msg": msg,
+                                    "res": res,
+                                    "deadline": time.monotonic() + PIN_TIMEOUT_SEC,
+                                }
+                                update_pin_ready_locked()
                             try:
                                 send_to_child((json.dumps(req, ensure_ascii=False, separators=(",", ":")) + "\\n").encode("utf-8"))
-                                while True:
-                                    raw2 = read_child_line()
-                                    if not raw2:
-                                        break
-                                    try:
-                                        msg2 = json.loads(raw2.decode("utf-8"))
-                                    except Exception:
-                                        write_raw_to_client(raw2)
-                                        continue
-                                    if not isinstance(msg2, dict):
-                                        write_raw_to_client(raw2)
-                                        continue
-                                    matched, pin_resp = process_child_message(msg2, internal_wait_id=pid)
-                                    if matched:
-                                        if pin_resp and isinstance(pin_resp.get("result"), dict):
-                                            new_opts = pin_resp["result"].get("configOptions")
-                                            if isinstance(new_opts, list):
-                                                res["configOptions"] = new_opts
-                                        break
+                                deferred_for_pin = True
                             except BrokenPipeError:
-                                pass
+                                with state_lock:
+                                    pending_pins.pop(pid, None)
+                                    update_pin_ready_locked()
 
-                    filter_message(msg)
-                    write_to_client(msg)
-                    return False, None
+                    if not deferred_for_pin:
+                        filter_message(msg)
+                        write_to_client(msg)
                 finally:
-                    if is_session_resp:
+                    if is_session_resp and not deferred_for_pin:
                         with state_lock:
-                            if not pending_sessions:
-                                pin_ready.set()
+                            update_pin_ready_locked()
 
             try:
                 while True:
+                    flush_expired_pins(force_all=False)
+                    wait_timeout = None
+                    with state_lock:
+                        if pending_pins:
+                            wait_timeout = max(0.0, min(e["deadline"] - time.monotonic() for e in pending_pins.values()))
+                    if wait_timeout is not None and proc.stdout is not None:
+                        try:
+                            ready, _, _ = select.select([proc.stdout], [], [], wait_timeout)
+                        except (ValueError, OSError):
+                            ready = [proc.stdout]
+                        if not ready:
+                            flush_expired_pins(force_all=False)
+                            continue
                     raw = read_child_line()
                     if not raw:
+                        flush_expired_pins(force_all=True)
                         break
                     try:
                         parsed = json.loads(raw.decode("utf-8"))
@@ -486,6 +527,7 @@ public enum AgyGatewayScriptBuilder {
                     else:
                         write_raw_to_client(raw)
             finally:
+                flush_expired_pins(force_all=True)
                 pin_ready.set()
 
             return proc.wait()
@@ -1068,7 +1110,7 @@ public struct CrommaCodeAdapter: AgentTargetAdapter {
             var mergedValues = (merged["values"] as? [String: Any]) ?? [:]
             mergedValues["authMethod"] = "gemini-api-key"
             if mergedValues["permissionMode"] == nil {
-                mergedValues["permissionMode"] = "bypassPermissions"
+                mergedValues["permissionMode"] = "acceptEdits"
             }
             mergedValues["binaryPath"] = wrapperPath
 

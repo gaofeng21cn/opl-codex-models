@@ -224,6 +224,8 @@ public struct AgentEnvironmentPaths: Equatable, Sendable {
             .appendingPathComponent("Agents", isDirectory: true)
         self.executableSearchPaths = executableSearchPaths ?? [
             homeDirectory.appendingPathComponent(".local/bin", isDirectory: true),
+            homeDirectory.appendingPathComponent(".bun/bin", isDirectory: true),
+            URL(fileURLWithPath: "/Applications/Antigravity.app/Contents/Resources/app/bin", isDirectory: true),
             URL(fileURLWithPath: "/opt/homebrew/bin", isDirectory: true),
             URL(fileURLWithPath: "/usr/local/bin", isDirectory: true),
             URL(fileURLWithPath: "/usr/bin", isDirectory: true)
