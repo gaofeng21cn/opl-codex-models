@@ -10,6 +10,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
+enum CodexModelManagerEntry {
+    static func main() async {
+        if CommandLine.arguments.contains("--drain-bridge-once") {
+            await GatewayCompanionStore.runHeadlessBridgeDrainOnce()
+            return
+        }
+        await MainActor.run {
+            CodexModelManagerApp.main()
+        }
+    }
+}
+
 struct CodexModelManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow

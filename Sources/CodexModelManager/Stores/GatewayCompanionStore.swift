@@ -82,14 +82,76 @@ final class GatewayCompanionStore: ObservableObject {
         guard let bus = fleetBridgeBus, bridgeActionTask == nil else { return }
         bridgeActionTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                try? await Task.sleep(nanoseconds: 500_000_000)
                 guard let self else { return }
                 let commands = bus.drainActions(for: .gateway)
-                for cmd in commands where cmd.action == "open_gateway_window" {
-                    self.onOpenMainWindowRequest?()
+                if !commands.isEmpty {
+                    for cmd in commands {
+                        await self.executeBridgeAction(cmd)
+                    }
                 }
             }
         }
+    }
+
+    func executeBridgeAction(_ cmd: FleetBridgeActionCommand) async {
+        switch cmd.action {
+        case "open_gateway_window":
+            onOpenMainWindowRequest?()
+        case "sign_in":
+            let email = (cmd.arguments["email"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let password = cmd.arguments["password"] ?? ""
+            let baseURL = (cmd.arguments["base_url"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !email.isEmpty, !password.isEmpty else { return }
+            errorMessage = nil
+            statusBannerMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            await signIn(email: email, password: password, customBaseURL: baseURL.isEmpty ? nil : baseURL)
+        case "sign_out":
+            errorMessage = nil
+            await signOut()
+        case "refresh_gateway":
+            errorMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            await refreshGatewayAccountAndGroups()
+        case "probe_models":
+            errorMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            await probeAllGroupModels()
+        case "sync_all_agents":
+            errorMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            await applyAllInstalledAgents()
+        case "sync_model_changes":
+            errorMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            await syncPendingModelWhitelistChanges()
+        case "set_agent_routing":
+            guard let rawTarget = cmd.arguments["target"],
+                  let target = AgentTargetID(rawValue: rawTarget) else { return }
+            let enabled = cmd.arguments["enabled"] == "true"
+            errorMessage = nil
+            publishFleetGatewaySlot(forceBusy: true)
+            setAgentEnabled(enabled, for: target)
+            if enabled {
+                await applyAgent(target)
+            } else {
+                await rollbackAgent(target)
+            }
+        default:
+            break
+        }
+    }
+
+    static func runHeadlessBridgeDrainOnce() async {
+        let store = GatewayCompanionStore()
+        store.reloadLocalSnapshots()
+        guard let bus = store.fleetBridgeBus else { return }
+        let commands = bus.drainActions(for: .gateway)
+        for cmd in commands {
+            await store.executeBridgeAction(cmd)
+        }
+        store.publishFleetGatewaySlot()
     }
 
     private func makeCoordinator() -> OPLGatewayCoordinator {
@@ -130,7 +192,7 @@ final class GatewayCompanionStore: ObservableObject {
         publishFleetGatewaySlot()
     }
 
-    private func publishFleetGatewaySlot() {
+    func publishFleetGatewaySlot(forceBusy: Bool = false) {
         guard let bus = fleetBridgeBus else { return }
         let profile = state.account?.profile
         let usage = state.account?.usage
@@ -169,6 +231,23 @@ final class GatewayCompanionStore: ObservableObject {
             routingModes[target.rawValue] = status.routingMode.rawValue
         }
 
+        let mappedTargets: [GatewayAgentRoutingItem] = AgentTargetID.allCases.map { target in
+            let inst = installationStatuses[target]
+            let installed = inst?.installed ?? false
+            let active = installed && inst?.routingMode == .gatewayActive
+            let title = installed ? (inst?.routingMode.displayTitle ?? "官方/本地") : "未安装"
+            return GatewayAgentRoutingItem(
+                targetId: target.rawValue,
+                displayName: target.displayName,
+                installed: installed,
+                gatewayActive: active,
+                routingTitle: title
+            )
+        }
+
+        let busy = forceBusy || isSigningIn || isRefreshingGateway || isProbingModels
+            || isApplyingAllAgents || isSyncingModelChanges || !activeAgentOperations.isEmpty
+
         let payload = FleetGatewaySlotPayload(
             signedIn: isSignedIn || state.account != nil || !quotas.isEmpty,
             accountEmailMasked: FleetBridgeBus.maskEmail(profile?.email),
@@ -178,7 +257,11 @@ final class GatewayCompanionStore: ObservableObject {
             todayTokens: usage?.todayTokens,
             groupQuotas: quotas,
             agentRoutingModes: routingModes,
+            agentTargets: mappedTargets,
             pendingModelDiffCount: state.pendingModelChanges.count,
+            isBusy: busy,
+            statusMessage: statusBannerMessage,
+            lastError: errorMessage,
             snapshotUpdatedAt: state.account?.updatedAt ?? Date()
         )
 
@@ -211,6 +294,7 @@ final class GatewayCompanionStore: ObservableObject {
         } catch {
             reloadLocalSnapshots()
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
@@ -224,6 +308,7 @@ final class GatewayCompanionStore: ObservableObject {
             statusBannerMessage = "已退出 OPL Gateway 会话（本地已写入的 Agent 配置保持可用）。"
         } catch {
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
@@ -240,6 +325,7 @@ final class GatewayCompanionStore: ObservableObject {
         } catch {
             reloadLocalSnapshots()
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
@@ -263,6 +349,7 @@ final class GatewayCompanionStore: ObservableObject {
         } catch {
             reloadLocalSnapshots()
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
@@ -281,6 +368,7 @@ final class GatewayCompanionStore: ObservableObject {
         } catch {
             reloadLocalSnapshots()
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
@@ -330,6 +418,7 @@ final class GatewayCompanionStore: ObservableObject {
             previewingDiff = try orchestrator.adapter(for: target).planDiff(context: context)
         } catch {
             errorMessage = GatewayRedaction.scrubText(error.localizedDescription)
+            publishFleetGatewaySlot()
         }
     }
 
