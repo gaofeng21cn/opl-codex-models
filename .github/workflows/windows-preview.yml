@@ -2,6 +2,12 @@ name: Windows Preview Package
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag or git ref to build and package'
+        required: false
+        default: 'main'
+        type: string
 
 permissions:
   contents: read

@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var store: CatalogStore
     @ObservedObject var updater: AppUpdater
+    @AppStorage("showStandaloneGatewayMenuBar") private var showStandaloneMenuBar = false
     @State private var draft = ConfigurationDraft()
     @State private var loaded = false
     @State private var runtimes: [CodexRuntime] = []
@@ -25,6 +26,13 @@ struct SettingsView: View {
 
     private var catalogSettings: some View {
         Form {
+            Section("菜单栏与舰队协同") {
+                Toggle("在菜单栏显示独立网关图标（默认聚合至 OPL Fleet Bridge）", isOn: $showStandaloneMenuBar)
+                Text("关闭时，OPL Gateway 余额、今日开销与分组密钥状态会自动共享给 OPL Fleet Bridge 统一展示，点击舰桥底栏「网关配置」即可随时唤起本窗口。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Codex") {
                 LabeledContent("运行时") {
                     HStack(spacing: 8) {

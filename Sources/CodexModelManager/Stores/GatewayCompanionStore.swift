@@ -1,5 +1,6 @@
 import CodexModelCore
 import Foundation
+import OPLFleetBridgeKit
 import SwiftUI
 
 @MainActor
@@ -23,11 +24,15 @@ final class GatewayCompanionStore: ObservableObject {
     @Published var errorMessage: String?
     @Published var previewingDiff: AgentPlanDiff?
 
+    var onOpenMainWindowRequest: (() -> Void)?
+
     let configurationURL: URL
     let secretStore: GatewaySecretStore
     let metadataStore: GatewayMetadataStore
     let transport: GatewayHTTPTransport
     private let environmentPathsOverride: AgentEnvironmentPaths?
+    private let fleetBridgeBus: FleetBridgeBus?
+    private var bridgeActionTask: Task<Void, Never>?
 
     var hasPendingModelChanges: Bool {
         !state.pendingModelChanges.isEmpty
@@ -45,7 +50,8 @@ final class GatewayCompanionStore: ObservableObject {
         configurationURL: URL = AppConfiguration.defaultURL,
         secretStore: GatewaySecretStore = KeychainSecretStore(),
         transport: GatewayHTTPTransport = URLSessionGatewayTransport(),
-        environmentPathsOverride: AgentEnvironmentPaths? = nil
+        environmentPathsOverride: AgentEnvironmentPaths? = nil,
+        fleetBridgeBus: FleetBridgeBus? = nil
     ) {
         self.configurationURL = configurationURL
         self.secretStore = secretStore
@@ -54,10 +60,36 @@ final class GatewayCompanionStore: ObservableObject {
         )
         self.transport = transport
         self.environmentPathsOverride = environmentPathsOverride
+        if let fleetBridgeBus {
+            self.fleetBridgeBus = fleetBridgeBus
+        } else if configurationURL.standardizedFileURL == AppConfiguration.defaultURL.standardizedFileURL {
+            self.fleetBridgeBus = FleetBridgeBus()
+        } else {
+            self.fleetBridgeBus = nil
+        }
         let initial = self.metadataStore.load()
         self.state = initial
         self.isSignedIn = (try? secretStore.readSession()) != nil
         reloadLocalSnapshots()
+        startBridgeActionLoopIfNeeded()
+    }
+
+    deinit {
+        bridgeActionTask?.cancel()
+    }
+
+    private func startBridgeActionLoopIfNeeded() {
+        guard let bus = fleetBridgeBus, bridgeActionTask == nil else { return }
+        bridgeActionTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self else { return }
+                let commands = bus.drainActions(for: .gateway)
+                for cmd in commands where cmd.action == "open_gateway_window" {
+                    self.onOpenMainWindowRequest?()
+                }
+            }
+        }
     }
 
     private func makeCoordinator() -> OPLGatewayCoordinator {
@@ -95,6 +127,68 @@ final class GatewayCompanionStore: ObservableObject {
             }
         }
         planDiffs = nextPlans
+        publishFleetGatewaySlot()
+    }
+
+    private func publishFleetGatewaySlot() {
+        guard let bus = fleetBridgeBus else { return }
+        let profile = state.account?.profile
+        let usage = state.account?.usage
+        let currency = profile?.balanceCurrency ?? usage?.currency ?? "USD"
+
+        var quotas: [GatewayGroupQuotaItem] = []
+        for (slug, meta) in state.managedGroupKeys.sorted(by: { $0.key < $1.key }) {
+            let preserved = meta.preservedAttributes
+            let unlimited = preserved?["unlimited_quota"]?.boolValue
+                ?? preserved?["unlimitedQuota"]?.boolValue
+                ?? (preserved?["remain_quota"] == nil && preserved?["quota"] == nil)
+            let remainRaw = preserved?["remain_quota"]?.doubleValue
+                ?? preserved?["remainQuota"]?.doubleValue
+            let usedRaw = preserved?["used_quota"]?.doubleValue
+                ?? preserved?["usedQuota"]?.doubleValue
+            let normalizeQuota: (Double?) -> Double? = { val in
+                guard let val, val >= 0 else { return nil }
+                return val > 10_000 ? (val / 500_000.0) : val
+            }
+            let descriptor = GatewayGroupCatalog.descriptor(forSlugOrLabel: slug)
+            quotas.append(
+                GatewayGroupQuotaItem(
+                    groupSlug: slug,
+                    displayName: descriptor.displayName,
+                    status: meta.status,
+                    maskedKey: meta.maskedKey,
+                    remainingQuotaUSD: unlimited ? nil : normalizeQuota(remainRaw),
+                    usedQuotaUSD: normalizeQuota(usedRaw),
+                    unlimited: unlimited
+                )
+            )
+        }
+
+        var routingModes: [String: String] = [:]
+        for (target, status) in installationStatuses {
+            routingModes[target.rawValue] = status.routingMode.rawValue
+        }
+
+        let payload = FleetGatewaySlotPayload(
+            signedIn: isSignedIn || state.account != nil || !quotas.isEmpty,
+            accountEmailMasked: FleetBridgeBus.maskEmail(profile?.email),
+            balanceAmount: profile?.balanceAmount,
+            balanceCurrency: currency,
+            todayCost: usage?.todayCost,
+            todayTokens: usage?.todayTokens,
+            groupQuotas: quotas,
+            agentRoutingModes: routingModes,
+            pendingModelDiffCount: state.pendingModelChanges.count,
+            snapshotUpdatedAt: state.account?.updatedAt ?? Date()
+        )
+
+        let envelope = FleetBridgeSlotEnvelope(
+            slotId: .gateway,
+            canLead: false,
+            appName: "OPL Gateway Companion",
+            gateway: payload
+        )
+        try? bus.publishSlot(envelope)
     }
 
     func signIn(email: String, password: String, customBaseURL: String?) async {

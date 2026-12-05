@@ -1,13 +1,13 @@
 {
-  "originHash" : "1210923d9b26d3232c4977f0b7e09a4d7187781935368974307c0e4e96fe90ee",
+  "originHash" : "471179fd22771fb4a3416f645b29c68558acab02123b9a0b040c7c997d380ee9",
   "pins" : [
     {
-      "identity" : "opl-mac-menubar-kit",
+      "identity" : "opl-menubar-kit",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/gaofeng21cn/opl-mac-menubar-kit",
+      "location" : "https://github.com/gaofeng21cn/opl-menubar-kit",
       "state" : {
-        "revision" : "460a1c5fa2eec10cf52ce624cf4d7ccfb0434d2f",
-        "version" : "0.3.1"
+        "revision" : "aaced0616b023c78c35df27306b3457936e515f5",
+        "version" : "0.4.1"
       }
     },
     {

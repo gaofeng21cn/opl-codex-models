@@ -17,6 +17,7 @@ struct CodexModelManagerApp: App {
     @StateObject private var gatewayStore = GatewayCompanionStore()
     @StateObject private var updater = AppUpdater()
     @AppStorage("selectedDestination") private var selectedRawValue = SidebarDestination.gateway.rawValue
+    @AppStorage("showStandaloneGatewayMenuBar") private var showStandaloneMenuBar = false
 
     var body: some Scene {
         WindowGroup("OPL Gateway Companion", id: "main-window") {
@@ -27,6 +28,13 @@ struct CodexModelManagerApp: App {
                 selectedRawValue: $selectedRawValue
             )
             .frame(minWidth: 960, minHeight: 620)
+            .onAppear {
+                gatewayStore.onOpenMainWindowRequest = {
+                    selectedRawValue = SidebarDestination.gateway.rawValue
+                    openWindow(id: "main-window")
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+            }
         }
         .defaultSize(width: 1_160, height: 740)
         .windowToolbarStyle(.unified)
@@ -74,7 +82,7 @@ struct CodexModelManagerApp: App {
             }
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $showStandaloneMenuBar) {
             CompanionMenuBarView(
                 store: store,
                 gatewayStore: gatewayStore,
