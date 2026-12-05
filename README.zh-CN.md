@@ -27,7 +27,19 @@ brew tap gaofeng21cn/one-person-lab
 brew install --cask opl-gateway-companion
 ```
 
-也可以从 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest) 下载 `OPL-Gateway-Companion.dmg`，打开后将 `OPL Gateway Companion.app` 拖入“应用程序”文件夹。
+也可以从当前版本直接下载：
+
+- [下载 OPL-Gateway-Companion.dmg](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/OPL-Gateway-Companion.dmg)
+- [下载 OPL-Gateway-Companion.dmg.sha256](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/OPL-Gateway-Companion.dmg.sha256)
+
+将两个文件保存到同一目录，打开前先校验：
+
+```bash
+cd ~/Downloads
+shasum -a 256 -c OPL-Gateway-Companion.dmg.sha256
+```
+
+校验通过后，打开镜像并将 `OPL Gateway Companion.app` 拖入“应用程序”文件夹。也可以浏览 [最新发布页](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest)。
 
 macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查与 Ed25519 签名校验更新（可在菜单栏「OPL Gateway Companion → 检查更新…」或「同步日志与设置 → 路径与系统设置」中管理）；同时下游 Homebrew Cask（`auto_updates true`）支持随时通过 `brew upgrade --cask opl-gateway-companion` 手动升级。旧名 `opl-codex-model-manager` 或 `opl-codex-models` 用户执行 `brew update` 后即可平滑迁移，原有模型与设置完整保留。
 
@@ -51,7 +63,8 @@ macOS 版支持双轨自动更新：应用内置基于 Sparkle 2 的自动检查
 
 ## Windows 版本
 
-独立的 Python/tkinter 实现位于 [windows/README.md](./windows/README.md)，支持 Windows 原生 Codex 与 WSL 后端的目录管理。
+> [!IMPORTANT]
+> **发布范围**：当前 v0.5+ 的 GitHub Releases 只发布原生 macOS 版 OPL Gateway Companion，包含 OPL Gateway 登录以及向 Codex CLI、Claude Code、DeepSeek Harness、CrommaCode 和 Antigravity（`agy`）5 大 Agent 分发配置的能力，不提供 Windows `.exe`。[`windows/`](./windows/README.md) 目录保留的是早期 v0.4.2 的独立 Python/tkinter Codex 模型目录管理工具，不含 OPL Gateway 控制面与多 Agent 分发能力。Windows 用户请从 [v0.4.2 Release](https://github.com/gaofeng21cn/opl-gateway-companion/releases/tag/v0.4.2) 下载预览包，不要从 Latest Releases 查找 Windows 安装包。
 
 <details>
 <summary>高级配置与无头伴侣 CLI（<code>CodexModelSync</code>）</summary>

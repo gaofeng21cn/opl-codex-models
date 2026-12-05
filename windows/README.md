@@ -1,12 +1,18 @@
 # Windows Codex 模型管理器
 
+> [!IMPORTANT]
+> **版本与渠道范围**：当前 v0.5+ 的 GitHub Releases 只发布原生 macOS 版 OPL Gateway Companion（含 OPL Gateway 登录与 5 大 Agent 分发），不包含 Windows `.exe`。本目录保留的是早期 v0.4.2 的独立 Python/tkinter Codex 模型目录管理工具，不含 OPL Gateway 控制面与多 Agent 分发能力。请从 [v0.4.2 Release](https://github.com/gaofeng21cn/opl-gateway-companion/releases/tag/v0.4.2) 下载 Windows 预览包，不要从 Latest Releases 查找 Windows 安装包。
+
 这是独立的 Python/tkinter 实现，源码来自 [lifelover26 的 Windows 贡献](https://github.com/gaofeng21cn/opl-codex-models/pull/4)。macOS 版本继续使用仓库根目录的 Swift 应用。
 
 可查看和合并官方及自定义模型目录、预览并应用配置、备份和撤销修改。Windows 原生运行时与 WSL 后端分别绑定，应用目录前须通过所选运行时的兼容性探测。当前提供手动同步，没有自动更新或后台定时同步。
 
 ## 下载预览版
 
-从 [Codex Models v0.4.2 Release](https://github.com/gaofeng21cn/opl-codex-models/releases/tag/v0.4.2) 下载 `Codex-Models-Windows-v0.4.2-preview.zip`，解压整个文件夹后运行 `CodexModelManager.exe`。这是未签名的便携预览版；首次启动可能出现 Windows 安全提示。请核对同页 `.sha256` 后再运行。此包与 macOS 版共用版本号和 Release 页面，Windows 仍采用独立实现。
+> [!NOTE]
+> Windows 包仅保留在 v0.4.2 Release 中，当前 v0.5+ 的 Latest Releases 只提供 macOS 版，也没有 OPL Gateway 控制面与多 Agent 分发能力。
+
+从 [Codex Models v0.4.2 Release](https://github.com/gaofeng21cn/opl-gateway-companion/releases/tag/v0.4.2) 下载 `Codex-Models-Windows-v0.4.2-preview.zip`，解压整个文件夹后运行 `CodexModelManager.exe`。这是未签名的便携预览版；首次启动可能出现 Windows 安全提示。请核对同页 `.sha256` 后再运行。Windows 版继续采用独立实现。
 
 官方目录会优先在隔离环境中使用所选 Codex 运行时的账号认证刷新；失败时回退内置清单，日志的 `official_source` 标记来源。在模型管理页选中模型，通过“高级操作 → 同步上下文覆盖”可分别覆盖当前与最大上下文；其余官方字段继续随目录更新。Windows 版目前需手动同步，目录应用仍需先通过兼容性验证。
 

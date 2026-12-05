@@ -27,7 +27,19 @@ brew tap gaofeng21cn/one-person-lab
 brew install --cask opl-gateway-companion
 ```
 
-Or download `OPL-Gateway-Companion.dmg` from [Latest Releases](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest), open the disk image, and drag the app into `/Applications`.
+Or download the current release directly:
+
+- [Download OPL-Gateway-Companion.dmg](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/OPL-Gateway-Companion.dmg)
+- [Download OPL-Gateway-Companion.dmg.sha256](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest/download/OPL-Gateway-Companion.dmg.sha256)
+
+Save both files to the same directory, then verify the disk image before opening it:
+
+```bash
+cd ~/Downloads
+shasum -a 256 -c OPL-Gateway-Companion.dmg.sha256
+```
+
+After the checksum passes, open the disk image and drag the app into `/Applications`. You can also browse the [Latest Releases page](https://github.com/gaofeng21cn/opl-gateway-companion/releases/latest).
 
 macOS supports dual-track updates: the app includes built-in Sparkle 2 automatic update checks and Ed25519 signature-verified updates (manage via `OPL Gateway Companion → Check for Updates…` in the menu bar or `Settings → App Updates`), while the downstream Homebrew Cask (`auto_updates true`) also supports manual upgrades anytime via `brew upgrade --cask opl-gateway-companion`.
 
@@ -62,7 +74,8 @@ Whenever a manual refresh or passive daily LaunchAgent check detects upstream mo
 
 ## Windows Edition
 
-A standalone Python/tkinter implementation for Codex catalog management is available in [windows/README.md](./windows/README.md), supporting native Windows Codex and WSL backends.
+> [!IMPORTANT]
+> **Release scope:** Current v0.5+ GitHub Releases publish only the native macOS OPL Gateway Companion, including OPL Gateway sign-in and distribution to Codex CLI, Claude Code, DeepSeek Harness, CrommaCode, and Antigravity (`agy`). They do not contain a Windows `.exe`. The [`windows/`](./windows/README.md) directory retains the earlier v0.4.2 standalone Python/tkinter Codex model catalog manager, which does not provide the OPL Gateway control plane or multi-agent distribution. Windows users should download the preview from the [v0.4.2 release](https://github.com/gaofeng21cn/opl-gateway-companion/releases/tag/v0.4.2), not from Latest Releases.
 
 <details>
 <summary>Advanced Configuration &amp; Companion CLI (<code>CodexModelSync</code>)</summary>
