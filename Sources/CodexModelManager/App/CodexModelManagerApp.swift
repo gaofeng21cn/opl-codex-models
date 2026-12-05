@@ -11,14 +11,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 @main
 enum CodexModelManagerEntry {
-    static func main() async {
+    static func main() {
         if CommandLine.arguments.contains("--drain-bridge-once") {
-            await GatewayCompanionStore.runHeadlessBridgeDrainOnce()
+            let semaphore = DispatchSemaphore(value: 0)
+            Task { @MainActor in
+                await GatewayCompanionStore.runHeadlessBridgeDrainOnce()
+                semaphore.signal()
+            }
+            while semaphore.wait(timeout: .now() + 0.05) == .timedOut {
+                RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+            }
             return
         }
-        await MainActor.run {
-            CodexModelManagerApp.main()
-        }
+        CodexModelManagerApp.main()
     }
 }
 

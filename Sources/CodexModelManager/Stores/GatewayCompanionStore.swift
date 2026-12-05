@@ -132,7 +132,7 @@ final class GatewayCompanionStore: ObservableObject {
             let enabled = cmd.arguments["enabled"] == "true"
             errorMessage = nil
             publishFleetGatewaySlot(forceBusy: true)
-            setAgentEnabled(enabled, for: target)
+            setAgentGatewayEnabled(enabled, for: target)
             if enabled {
                 await applyAgent(target)
             } else {
