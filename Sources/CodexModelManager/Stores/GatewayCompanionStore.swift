@@ -46,12 +46,15 @@ final class GatewayCompanionStore: ObservableObject {
         installationStatuses.values.filter { $0.installed && $0.routingMode == .gatewayActive }.count
     }
 
+    private var bridgeWatcher: FleetBridgeDirectoryWatcher?
+
     init(
         configurationURL: URL = AppConfiguration.defaultURL,
         secretStore: GatewaySecretStore = KeychainSecretStore(),
         transport: GatewayHTTPTransport = URLSessionGatewayTransport(),
         environmentPathsOverride: AgentEnvironmentPaths? = nil,
-        fleetBridgeBus: FleetBridgeBus? = nil
+        fleetBridgeBus: FleetBridgeBus? = nil,
+        listenForBridgeActions: Bool = true
     ) {
         self.configurationURL = configurationURL
         self.secretStore = secretStore
@@ -71,26 +74,26 @@ final class GatewayCompanionStore: ObservableObject {
         self.state = initial
         self.isSignedIn = (try? secretStore.readSession()) != nil
         reloadLocalSnapshots()
-        startBridgeActionLoopIfNeeded()
-    }
-
-    deinit {
-        bridgeActionTask?.cancel()
+        if listenForBridgeActions { startBridgeActionLoopIfNeeded() }
     }
 
     private func startBridgeActionLoopIfNeeded() {
-        guard let bus = fleetBridgeBus, bridgeActionTask == nil else { return }
+        guard let bus = fleetBridgeBus, bridgeWatcher == nil else { return }
+        bridgeWatcher = FleetBridgeDirectoryWatcher(bus: bus) { [weak self] in
+            self?.drainBridgeActionsIfNeeded()
+        }
+        drainBridgeActionsIfNeeded()
+    }
+
+    private func drainBridgeActionsIfNeeded() {
+        guard bridgeActionTask == nil, let bus = fleetBridgeBus, bus.hasPendingActions(for: .gateway) else { return }
         bridgeActionTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 500_000_000)
-                guard let self else { return }
+            while !Task.isCancelled, let self {
                 let commands = bus.drainActions(for: .gateway)
-                if !commands.isEmpty {
-                    for cmd in commands {
-                        await self.executeBridgeAction(cmd)
-                    }
-                }
+                guard !commands.isEmpty else { break }
+                for command in commands { await self.executeBridgeAction(command) }
             }
+            self?.bridgeActionTask = nil
         }
     }
 
@@ -144,8 +147,7 @@ final class GatewayCompanionStore: ObservableObject {
     }
 
     static func runHeadlessBridgeDrainOnce() async {
-        let store = GatewayCompanionStore()
-        store.reloadLocalSnapshots()
+        let store = GatewayCompanionStore(listenForBridgeActions: false)
         guard let bus = store.fleetBridgeBus else { return }
         let commands = bus.drainActions(for: .gateway)
         for cmd in commands {
